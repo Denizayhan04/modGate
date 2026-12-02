@@ -120,7 +120,8 @@ modgate --store ./modgate-store signals <id> [--json]
 
 ### Zaman aşımı, analiz sınırları ve tekilleştirme
 
-- Her tarayıcının varsayılan zaman aşımı **300 s**'dir (ModelShield ile aynı süre); aşılırsa `ERROR`.
+- Her tarayıcının varsayılan zaman aşımı **300 s**'dir; aşılırsa `ERROR`. 300 s, ModelShield'in dinamik inceleme
+  aşamasında kullandığı sınırla aynı değer olarak seçildi (statik tarayıcılar için ayrıca bir referans değeri yok).
 - modelaudit'in "analiz sınırı aşıldı / iç içe analiz tamamlanmadı" bulguları (bir callable adlandırmayanlar),
   araç `critical` dese de `SUSPICIOUS` / `incomplete_coverage` olarak kaydedilir.
 - Aynı (araç, ciddiyet, kind, dosya, callable) tekrarları tek satırdır; `evidence` içinde `count` ve ilk 5

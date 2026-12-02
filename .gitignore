@@ -1,6 +1,10 @@
 modgate-store/
 .venv/
-data/
+# data/* (not data/) so that the dev manifest below can be re-included
+data/*
+!data/dev/
+data/dev/*
+!data/dev/MANIFEST.tsv
 tools/venvs/
 .DS_Store
 *.egg-info/

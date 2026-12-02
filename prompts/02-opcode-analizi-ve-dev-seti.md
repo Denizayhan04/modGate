@@ -48,6 +48,10 @@ pozitif ve bir negatif test; STACK_GLOBAL ve protokol 0–5 varyantları; torch 
 
 ## Bölüm B — Geliştirme veri seti
 
+> **Not:** `tools/fetch_devset.py` yazıldı: `data/dev/MANIFEST.tsv`'deki (git'te) sabit revision'lı
+> dosyaları indirir ve sha256 doğrular. Yeni örnekler MANIFEST'e eklenerek genişletilir; MalHug ile
+> çakışabileceği için `pickle-curated` zararlıları şimdilik eklenmedi.
+
 1. `tools/fetch_devset.py`: SafePickle'ın Hugging Face'teki etiketli veri setini
    (`huggingface.co/HFscanner1231`) `data/dev/safepickle/` altına indirir. İndirme
    sırasında dosyalar sadece diske yazılır, asla yüklenmez.
