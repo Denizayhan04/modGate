@@ -1,0 +1,178 @@
+"""ModGate command line.
+
+Exit codes: 0 ok, 1 error, 3 rejected at intake, 4 verification failed.
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import sys
+
+from .audit import AuditLog
+from .intake import IntakeError, intake, verify
+from .registry import Registry, Status, TransitionError
+from .store import Store
+
+EXIT_OK, EXIT_ERR, EXIT_REJECTED, EXIT_VERIFY = 0, 1, 3, 4
+
+
+def _human(n: int) -> str:
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return str(n)
+
+
+def _open(store_path: str):
+    store = Store(store_path).ensure()
+    return store, Registry(store.db), AuditLog(store.audit)
+
+
+def cmd_intake(args) -> int:
+    store, reg, audit = _open(args.store)
+    try:
+        res = intake(store, reg, audit, args.path, source=args.source,
+                     submitter=args.submitter or getpass.getuser(),
+                     max_bytes=int(args.max_gb * 1024**3))
+    except IntakeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    if args.json:
+        print(json.dumps(res.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        print(f"{res.id}  {res.status}  risk={res.max_risk}  "
+              f"{res.file_count} files, {_human(res.total_bytes)}")
+        print(f"manifest sha256: {res.manifest_digest}")
+        for f in res.files:
+            note = f"  ({f.note})" if f.note else ""
+            print(f"  [{f.risk:>7}] {f.format:<14} {f.path}{note}")
+        for w in res.warnings:
+            print(f"warning: {w}", file=sys.stderr)
+    return EXIT_REJECTED if res.status == Status.REJECTED.value else EXIT_OK
+
+
+def cmd_list(args) -> int:
+    _, reg, _ = _open(args.store)
+    rows = reg.list(Status(args.status) if args.status else None)
+    if args.json:
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
+        return EXIT_OK
+    for r in rows:
+        print(f"{r['id']}  {r['status']:<11} risk={r['max_risk']:<7} "
+              f"{r['file_count']:>4} files {_human(r['total_bytes']):>9}  {r['original_name']}")
+    return EXIT_OK
+
+
+def cmd_show(args) -> int:
+    _, reg, _ = _open(args.store)
+    row = reg.get(args.id)
+    if row is None:
+        print(f"error: unknown intake {args.id}", file=sys.stderr)
+        return EXIT_ERR
+    data = {**row, "files": reg.files(args.id), "history": reg.history(args.id)}
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return EXIT_OK
+    for k in ("id", "status", "received_at", "original_name", "source", "submitter",
+              "max_risk", "file_count", "total_bytes", "manifest_digest"):
+        print(f"{k:>16}: {row[k]}")
+    print("files:")
+    for f in data["files"]:
+        note = f"  ({f['note']})" if f["note"] else ""
+        print(f"  [{f['risk']:>7}] {f['format']:<14} {f['sha256'][:16]}…  {f['path']}{note}")
+    print("history:")
+    for h in data["history"]:
+        print(f"  {h['at']}  {h['from_status'] or '-':>11} -> {h['to_status']:<11} "
+              f"by {h['actor']}" + (f": {h['reason']}" if h["reason"] else ""))
+    return EXIT_OK
+
+
+def cmd_verify(args) -> int:
+    store, reg, audit = _open(args.store)
+    try:
+        problems = verify(store, reg, args.id)
+    except IntakeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    audit.append("verify", {"id": args.id, "ok": not problems, "problems": problems})
+    if problems:
+        for p in problems:
+            print(f"FAIL {p}")
+        return EXIT_VERIFY
+    print(f"OK {args.id}: quarantined copy matches the registry")
+    return EXIT_OK
+
+
+def cmd_audit_verify(args) -> int:
+    store = Store(args.store)
+    problems = AuditLog(store.audit).verify()
+    if problems:
+        for p in problems:
+            print(f"FAIL {p}")
+        return EXIT_VERIFY
+    print("OK audit chain intact")
+    return EXIT_OK
+
+
+def cmd_reject(args) -> int:
+    _, reg, audit = _open(args.store)
+    try:
+        old = reg.set_status(args.id, Status.REJECTED, args.actor, args.reason)
+    except (KeyError, TransitionError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    audit.append("status", {"id": args.id, "from": old.value, "to": "REJECTED",
+                            "actor": args.actor, "reason": args.reason})
+    print(f"{args.id}: {old.value} -> REJECTED")
+    return EXIT_OK
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="modgate", description="ModGate (Model Gümrüğü) - model intake gate")
+    p.add_argument("--store", default=os.environ.get("MODGATE_STORE", "./modgate-store"),
+                   help="store directory (env MODGATE_STORE, default ./modgate-store)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("intake", help="quarantine and register a model file or directory")
+    s.add_argument("path")
+    s.add_argument("--source", help="where the model came from (e.g. hf://org/name@rev)")
+    s.add_argument("--submitter", help="who submitted it (default: current user)")
+    s.add_argument("--max-gb", type=float, default=500.0, help="size limit in GiB (default 500)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_intake)
+
+    s = sub.add_parser("list", help="list intakes")
+    s.add_argument("--status", choices=[x.value for x in Status])
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("show", help="show one intake with files and history")
+    s.add_argument("id")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_show)
+
+    s = sub.add_parser("verify", help="re-hash a quarantined copy against the registry")
+    s.add_argument("id")
+    s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("audit-verify", help="check the audit log hash chain")
+    s.set_defaults(func=cmd_audit_verify)
+
+    s = sub.add_parser("reject", help="manually reject an intake")
+    s.add_argument("id")
+    s.add_argument("--reason", required=True)
+    s.add_argument("--actor", default=getpass.getuser())
+    s.set_defaults(func=cmd_reject)
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

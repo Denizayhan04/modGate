@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./data/heldout/**)",
+      "Edit(./data/heldout/**)",
+      "Write(./data/heldout/**)",
+      "Read(./.env)",
+      "Read(./**/*.key)",
+      "Read(./**/*.pem)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(rm -rf:*)",
+      "Bash(docker run:*)",
+      "Bash(runsc:*)"
+    ]
+  }
+}

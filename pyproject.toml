@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modgate"
+version = "0.1.0"
+description = "ModGate (Model Gümrüğü) - security gate for AI models entering closed networks"
+requires-python = ">=3.10"
+dependencies = []  # stdlib only: easy to carry into an air-gapped network
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+modgate = "modgate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

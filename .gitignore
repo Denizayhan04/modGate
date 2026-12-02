@@ -1,0 +1,5 @@
+modgate-store/
+.venv/
+data/
+tools/venvs/
+.DS_Store

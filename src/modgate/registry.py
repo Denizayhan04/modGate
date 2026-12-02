@@ -1,0 +1,173 @@
+"""SQLite registry: one row per intake, one row per file, full status history."""
+from __future__ import annotations
+
+import sqlite3
+from contextlib import contextmanager
+from enum import Enum
+from pathlib import Path
+
+from .util import utcnow_iso
+
+
+class Status(str, Enum):
+    QUARANTINED = "QUARANTINED"
+    SCANNING = "SCANNING"
+    CONVERTING = "CONVERTING"
+    SIGNING = "SIGNING"
+    RELEASED = "RELEASED"
+    REJECTED = "REJECTED"
+
+
+# Allowed lifecycle transitions. Later stages (scan, convert, sign) use these.
+TRANSITIONS: dict[Status, set[Status]] = {
+    Status.QUARANTINED: {Status.SCANNING, Status.REJECTED},
+    Status.SCANNING: {Status.CONVERTING, Status.SIGNING, Status.REJECTED, Status.QUARANTINED},
+    Status.CONVERTING: {Status.SIGNING, Status.REJECTED},
+    Status.SIGNING: {Status.RELEASED, Status.REJECTED},
+    Status.RELEASED: {Status.REJECTED},  # revocation
+    Status.REJECTED: set(),
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS intakes (
+    id              TEXT PRIMARY KEY,
+    received_at     TEXT NOT NULL,
+    original_name   TEXT NOT NULL,
+    source          TEXT,
+    submitter       TEXT,
+    status          TEXT NOT NULL,
+    file_count      INTEGER NOT NULL,
+    total_bytes     INTEGER NOT NULL,
+    manifest_digest TEXT NOT NULL,
+    max_risk        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_intakes_digest ON intakes(manifest_digest);
+CREATE INDEX IF NOT EXISTS idx_intakes_status ON intakes(status);
+
+CREATE TABLE IF NOT EXISTS files (
+    intake_id TEXT NOT NULL REFERENCES intakes(id),
+    path      TEXT NOT NULL,
+    size      INTEGER NOT NULL,
+    sha256    TEXT NOT NULL,
+    format    TEXT NOT NULL,
+    risk      TEXT NOT NULL,
+    note      TEXT,
+    PRIMARY KEY (intake_id, path)
+);
+CREATE INDEX IF NOT EXISTS idx_files_sha ON files(sha256);
+
+CREATE TABLE IF NOT EXISTS status_history (
+    intake_id   TEXT NOT NULL REFERENCES intakes(id),
+    at          TEXT NOT NULL,
+    from_status TEXT,
+    to_status   TEXT NOT NULL,
+    actor       TEXT NOT NULL,
+    reason      TEXT
+);
+"""
+
+
+class TransitionError(Exception):
+    pass
+
+
+class Registry:
+    def __init__(self, db_path: Path):
+        self._conn = sqlite3.connect(str(db_path), isolation_level=None)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA foreign_keys = ON")
+        self._conn.execute("PRAGMA journal_mode = WAL")
+        self._conn.executescript(SCHEMA)
+
+    def close(self):
+        self._conn.close()
+
+    @contextmanager
+    def transaction(self):
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield self._conn
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        else:
+            self._conn.execute("COMMIT")
+
+    # --- writes (call inside transaction()) ---------------------------------
+
+    def insert_intake(self, row: dict, files: list[dict], actor: str, reason: str | None):
+        c = self._conn
+        c.execute(
+            "INSERT INTO intakes (id, received_at, original_name, source, submitter, status,"
+            " file_count, total_bytes, manifest_digest, max_risk)"
+            " VALUES (:id, :received_at, :original_name, :source, :submitter, :status,"
+            " :file_count, :total_bytes, :manifest_digest, :max_risk)",
+            row,
+        )
+        c.executemany(
+            "INSERT INTO files (intake_id, path, size, sha256, format, risk, note)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(row["id"], f["path"], f["size"], f["sha256"], f["format"], f["risk"], f["note"]) for f in files],
+        )
+        c.execute(
+            "INSERT INTO status_history VALUES (?, ?, NULL, ?, ?, ?)",
+            (row["id"], row["received_at"], row["status"], actor, reason),
+        )
+
+    def set_status(self, intake_id: str, new: Status, actor: str, reason: str | None = None) -> Status:
+        with self.transaction() as c:
+            r = c.execute("SELECT status FROM intakes WHERE id = ?", (intake_id,)).fetchone()
+            if r is None:
+                raise KeyError(intake_id)
+            old = Status(r["status"])
+            if new not in TRANSITIONS[old]:
+                raise TransitionError(f"{old.value} -> {new.value} is not allowed")
+            c.execute("UPDATE intakes SET status = ? WHERE id = ?", (new.value, intake_id))
+            c.execute(
+                "INSERT INTO status_history VALUES (?, ?, ?, ?, ?, ?)",
+                (intake_id, utcnow_iso(), old.value, new.value, actor, reason),
+            )
+        return old
+
+    # --- reads --------------------------------------------------------------
+
+    def get(self, intake_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM intakes WHERE id = ?", (intake_id,)).fetchone()
+        return dict(r) if r else None
+
+    def files(self, intake_id: str) -> list[dict]:
+        rows = self._conn.execute("SELECT * FROM files WHERE intake_id = ? ORDER BY path", (intake_id,))
+        return [dict(r) for r in rows]
+
+    def history(self, intake_id: str) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM status_history WHERE intake_id = ? ORDER BY rowid", (intake_id,)
+        )
+        return [dict(r) for r in rows]
+
+    def list(self, status: Status | None = None) -> list[dict]:
+        if status:
+            rows = self._conn.execute(
+                "SELECT * FROM intakes WHERE status = ? ORDER BY received_at", (status.value,)
+            )
+        else:
+            rows = self._conn.execute("SELECT * FROM intakes ORDER BY received_at")
+        return [dict(r) for r in rows]
+
+    def rejected_matches(self, shas: list[str]) -> list[dict]:
+        """Files of previously REJECTED intakes that share a sha256 with `shas`."""
+        if not shas:
+            return []
+        marks = ",".join("?" * len(set(shas)))
+        rows = self._conn.execute(
+            f"SELECT f.sha256, f.intake_id, f.path FROM files f JOIN intakes i ON i.id = f.intake_id"
+            f" WHERE i.status = 'REJECTED' AND f.sha256 IN ({marks})",
+            list(set(shas)),
+        )
+        return [dict(r) for r in rows]
+
+    def by_digest(self, digest: str) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT id, status FROM intakes WHERE manifest_digest = ? ORDER BY received_at", (digest,)
+        )
+        return [dict(r) for r in rows]
