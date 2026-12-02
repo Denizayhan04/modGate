@@ -1,6 +1,7 @@
 import struct
 
 from conftest import make_pickle, make_safetensors, make_torch_zip
+
 from modgate.formats import Format, Risk, detect
 
 

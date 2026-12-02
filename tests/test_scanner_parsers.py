@@ -1,0 +1,167 @@
+"""Parser tests against REAL captured tool output (tests/fixtures, see capture.py)."""
+import stat
+import sys
+
+import pytest
+from helpers import load_run
+
+from modgate.signals import Severity
+from modgate.static.external import RunResult, ScanFailure
+from modgate.static.fickling import FicklingScanner
+from modgate.static.modelaudit import ModelAuditScanner
+from modgate.static.modelscan import ModelScanScanner
+from modgate.static.picklescan import PickleScanScanner
+
+CLASSES = {c.name: c for c in (PickleScanScanner, ModelScanScanner, FicklingScanner, ModelAuditScanner)}
+TOOLS = sorted(CLASSES)
+
+
+def parse(tool: str, case: str):
+    run, version = load_run(tool, case)
+    sc = CLASSES[tool]()
+    sc._version = version
+    return sc, run, sc.parse(run, "m.bin")
+
+
+def sevs(signals):
+    return {s.severity for s in signals}
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+@pytest.mark.parametrize("case", ["canary_pickle", "canary_disguised", "canary_torch_zip"])
+def test_canary_is_critical(tool, case):
+    sc, _, sigs = parse(tool, case)
+    assert Severity.CRITICAL in sevs(sigs)
+    assert all(s.source == f"{tool}@{sc.version()}" for s in sigs)
+    assert any(s.kind == "scanned" for s in sigs)
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_benign_has_only_coverage(tool):
+    _, _, sigs = parse(tool, "benign_pickle")
+    assert [(s.severity, s.kind) for s in sigs] == [(Severity.INFO, "scanned")]
+
+
+def test_picklescan_unparsable_file_is_error_even_with_exit_0():
+    _, run, sigs = parse("picklescan", "garbage_pickle")
+    assert run.exit_code == 0  # the tool itself says "fine"
+    assert Severity.ERROR in sevs(sigs)
+
+
+def test_picklescan_zip_member_reported():
+    _, _, sigs = parse("picklescan", "canary_torch_zip")
+    crit = next(s for s in sigs if s.severity is Severity.CRITICAL)
+    assert crit.evidence == {"module": "os", "name": "system", "member": "archive/data.pkl"}
+
+
+def test_modelscan_unparsable_and_unsupported_are_errors():
+    _, _, sigs = parse("modelscan", "garbage_pickle")
+    assert Severity.ERROR in sevs(sigs)
+    assert [s.kind for s in sigs if s.severity is Severity.INFO] == ["not_scanned"]
+    _, _, sigs = parse("modelscan", "safetensors")
+    assert {s.kind for s in sigs} == {"unsupported_format", "not_scanned"}
+
+
+def test_fickling_parse_failure_is_error():
+    for case in ("garbage_pickle", "safetensors"):
+        run, version = load_run("fickling", case)
+        assert run.exit_code == 2
+        sc = FicklingScanner()
+        sc._version = version
+        with pytest.raises(ScanFailure) as e:
+            sc.parse(run, "m.bin")
+        assert e.value.reason == "fickling_error"
+
+
+def test_fickling_zip_member_label_in_evidence():
+    _, _, sigs = parse("fickling", "canary_torch_zip")
+    assert {s.evidence.get("member") for s in sigs} == {"archive/data.pkl"}
+
+
+def test_modelaudit_garbage_is_suspicious_and_error():
+    _, _, sigs = parse("modelaudit", "garbage_pickle")
+    assert {Severity.SUSPICIOUS, Severity.ERROR} <= sevs(sigs)
+
+
+def test_modelaudit_info_notices_are_not_emitted_as_findings():
+    _, _, sigs = parse("modelaudit", "canary_pickle")
+    assert all(s.evidence.get("severity") != "info" for s in sigs if s.kind == "modelaudit_issue")
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_unexpected_exit_code_is_failure(tool):
+    run, version = load_run(tool, "benign_pickle")
+    sc = CLASSES[tool]()
+    sc._version = version
+    bad = RunResult(77, run.stdout, run.stderr, run.report, run.target)
+    with pytest.raises(ScanFailure) as e:
+        sc.parse(bad, "m.bin")
+    assert e.value.reason == "unexpected_exit_code"
+
+
+@pytest.mark.parametrize("tool", ["modelscan", "fickling", "modelaudit"])
+def test_unparsable_report_is_failure(tool):
+    run, version = load_run(tool, "benign_pickle")
+    sc = CLASSES[tool]()
+    sc._version = version
+    bad = RunResult(run.exit_code, run.stdout, run.stderr, "{not json", run.target)
+    with pytest.raises(ScanFailure):
+        sc.parse(bad, "m.bin")
+    bad = RunResult(run.exit_code, run.stdout, run.stderr, None, run.target)
+    with pytest.raises(ScanFailure) as e:
+        sc.parse(bad, "m.bin")
+    assert e.value.reason == "missing_report"
+
+
+def test_picklescan_unparsable_output_is_failure():
+    sc = PickleScanScanner()
+    sc._version = "x"
+    with pytest.raises(ScanFailure):
+        sc.parse(RunResult(0, "hello", "", None, "t.pkl"), "m.bin")
+
+
+# --- fail-closed driver behaviour (no real tool needed) ----------------------------------
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_missing_venv_gives_error_signal(tool, tmp_path):
+    p = tmp_path / "m.pkl"
+    p.write_bytes(b"N.")
+    sigs = CLASSES[tool](venv_root=tmp_path / "no-venvs").analyze(p, rel="m.pkl", fmt="pickle")
+    assert [(s.severity, s.kind) for s in sigs] == [(Severity.ERROR, "scan_error")]
+    assert sigs[0].evidence["reason"] == "scanner_not_installed"
+    assert sigs[0].file == "m.pkl"
+
+
+def _fake_venv(root, name, script):
+    b = root / name / "bin"
+    b.mkdir(parents=True)
+    (b / "python").symlink_to(sys.executable)
+    exe = b / name
+    exe.write_text("#!/bin/sh\n" + script)
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+
+
+def test_timeout_gives_error_signal(tmp_path):
+    _fake_venv(tmp_path, "picklescan", "sleep 5\n")
+    p = tmp_path / "m.pkl"
+    p.write_bytes(b"N.")
+    sigs = PickleScanScanner(venv_root=tmp_path, timeout=0.5).analyze(p, rel="m.pkl", fmt="pickle")
+    assert [(s.severity, s.kind) for s in sigs] == [(Severity.ERROR, "scan_error")]
+    assert sigs[0].evidence["reason"] == "timeout"
+
+
+def test_tool_crash_gives_error_signal(tmp_path):
+    _fake_venv(tmp_path, "picklescan", "echo boom >&2\nexit 139\n")
+    p = tmp_path / "m.pkl"
+    p.write_bytes(b"N.")
+    sigs = PickleScanScanner(venv_root=tmp_path).analyze(p, rel="m.pkl", fmt="pickle")
+    assert sigs[0].severity is Severity.ERROR and sigs[0].kind == "scan_error"
+    assert "boom" in sigs[0].evidence["stderr_tail"]
+
+
+def test_scanner_runs_with_telemetry_disabled_and_scrubbed_env(tmp_path):
+    env = ModelAuditScanner(venv_root=tmp_path).env(tmp_path)
+    assert env["PROMPTFOO_DISABLE_TELEMETRY"] == "1" and env["NO_ANALYTICS"] == "1"
+    assert "HOME" in env and env["HOME"] == str(tmp_path)
+    assert set(env) == {"PATH", "HOME", "LANG", "PYTHONIOENCODING", "PROMPTFOO_DISABLE_TELEMETRY",
+                        "NO_ANALYTICS", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "NO_COLOR", "TERM"}

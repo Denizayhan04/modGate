@@ -21,7 +21,9 @@ measure each one's contribution (ablation).
   version, e.g. `picklescan@<ver>` or `modgate.opcode@1`), `severity`
   (`CRITICAL` / `SUSPICIOUS` / `INFO` / `ERROR`), `file` (intake-relative path),
   `kind` (short snake_case category), `evidence` (JSON-serialisable dict).
-- Persist with `signals.record(registry, intake_id, signals)` in one transaction.
+- Persist with `signals.record(registry, intake_id, stage, signals)` (e.g. `stage="static"`) in one
+  transaction. It replaces that stage's earlier signals for the intake, so re-running a stage is
+  idempotent; other stages' signals are untouched. Read back with `signals.load(registry, intake_id, stage=None)`.
 - Only `decide/` turns signals into ACCEPT / CONVERT_ONLY / REJECT.
 
 ## 3. Status transitions

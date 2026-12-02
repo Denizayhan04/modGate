@@ -11,6 +11,7 @@ dependencies = []  # stdlib only: easy to carry into an air-gapped network
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+lint = ["ruff"]
 
 [project.scripts]
 modgate = "modgate.cli:main"
@@ -21,3 +22,14 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+    "scanner: integration tests that need the scanner venvs (run tools/setup_scanners.sh first)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

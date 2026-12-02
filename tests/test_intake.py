@@ -3,8 +3,8 @@ import os
 import stat
 
 import pytest
-
 from conftest import make_hf_dir, make_pickle, make_safetensors
+
 from modgate.cli import main
 from modgate.intake import IntakeError, intake, verify
 from modgate.registry import Status, TransitionError

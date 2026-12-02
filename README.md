@@ -94,6 +94,84 @@ for row in reg.list(Status.QUARANTINED):
         ...
 ```
 
+## Aşama 2: Statik tarama
+
+Karantinadaki bir model, **hiçbir şekilde yüklenmeden** (deserialize edilmeden) dört dış tarayıcıyla
+bayt düzeyinde taranır. Aşama karar vermez; yalnızca `signals` tablosuna **sinyal** yazar. Kararı
+ileride `decide/` verecektir. Tarama bittiğinde intake `SCANNING` durumunda kalır.
+
+```bash
+tools/setup_scanners.sh                 # tarayıcı venv'lerini kurar (uv gerekir)
+modgate --store ./modgate-store intake ./model
+modgate --store ./modgate-store scan <id>
+modgate --store ./modgate-store signals <id> [--json]
+```
+
+### Akış
+
+1. İntake `QUARANTINED` veya `SCANNING` durumunda olmalı; `REJECTED`, `RELEASED`, `CONVERTING`, `SIGNING` için `scan` hata verir.
+2. `verify()` çalışır. **Başarısız olursa** her sorun için `ERROR` (`verify_failed`) sinyali yazılır, tarama durur,
+   değişmiş dosyalar hiçbir analizöre verilmez, durum `QUARANTINED` kalır (komut çıkış kodu 4).
+3. Durum `SCANNING` olur, her dosya için analizörler çalışır, sinyaller tek transaction'da kaydedilir
+   (aynı aşama tekrar çalışırsa o aşamanın eski sinyalleri **değiştirilir**), audit'e `scan` kaydı düşer.
+4. `safetensors` ve `text` dosyaları taranmaz (`INFO skipped_safe_format`). Diğer tüm biçimler
+   (pickle, pytorch_zip, numpy, unknown ve hiçbir sarmalayıcının tam kapsamadığı hdf5/gguf/onnx/zip) dört
+   tarayıcıya da verilir; bir araç dosyayı işleyemezse sessiz kalmaz, `ERROR` üretir.
+
+### Sinyal ve fail-closed kuralları
+
+`Signal(source, severity, file, kind, evidence, at)`; `severity`: `CRITICAL`, `SUSPICIOUS`, `INFO`, `ERROR`.
+`source` araç adı ve sabitlenmiş sürümdür (`picklescan@1.0.5`). Her dosya/araç için `scanned` veya
+`not_scanned` (kapsam ölçümü) ve `evidence["duration_ms"]` yazılır.
+
+`ERROR` üretilen durumlar: araç kurulu değil (venv silinmiş), zaman aşımı (varsayılan 120 s), belgelenmemiş çıkış
+kodu, boş/ayrıştırılamayan çıktı, desteklenmeyen biçim, aracın kendi hata bildirimi. Ayrıca picklescan çıkış
+koduyla `0` dönse bile "could not parse" uyarısı verirse bu `ERROR` sayılır.
+
+### Sabitlenen sürümler ve ciddiyet eşlemesi
+
+| Araç | Sürüm | "Bulgu var" çıkış kodu (doğrulama kaynağı) | CRITICAL | SUSPICIOUS |
+|---|---|---|---|---|
+| picklescan | 1.0.5 | `1` (`cli.py` `main()`; `2` = hata) | `dangerous import` | özet: `Suspicious globals > 0` |
+| modelscan | 0.8.8 | `1` (`cli.py`; `2` hata, `3` desteklenen dosya yok, `4` kullanım) | CRITICAL, HIGH | MEDIUM, LOW |
+| fickling | 0.1.13 | `1` (`constants.py`, `cli.py`; `2` = ayrıştırma hatası) | LIKELY_UNSAFE, LIKELY_OVERTLY_MALICIOUS, OVERTLY_MALICIOUS | POSSIBLY_UNSAFE, SUSPICIOUS |
+| modelaudit | 0.2.59 | `1` (`modelaudit scan --help` "Exit codes"; `2` hata) | `critical` | `warning` |
+
+Tam tablolar her sarmalayıcının docstring'indedir (`src/modgate/static/`). `info`/`debug` düzeyli
+modelaudit bulguları sinyal olmaz, sayısı `evidence["ignored_info"]` içinde tutulur.
+
+### İzolasyon ve gizlilik
+
+- Her araç `tools/venvs/<ad>/` altında ayrı bir sanal ortamdadır ve hiçbir zaman ModGate sürecine import edilmez.
+  Kurulum `tools/requirements-<ad>.txt` dosyalarından, `--require-hashes --no-deps` ile yapılır. Dosyalar
+  `uv pip compile --universal --generate-hashes` ile üretilir (`.in` dosyaları kaynaktır).
+- Araçlar boş bir `HOME` ve geçici çalışma dizini ile, temizlenmiş ortamda çalışır.
+  **modelaudit varsayılan olarak PostHog telemetrisi gönderir**; sarmalayıcı `PROMPTFOO_DISABLE_TELEMETRY=1`
+  ve `NO_ANALYTICS=1` verir, `--no-cache --no-triage` ile LLM/ağ kullanımını kapatır. Kapalı ağ ortamında
+  yine de ağ erişimini işletim sistemi düzeyinde kesin.
+- modelscan uzantıya bakarak tarayıcı seçer. Kılık değiştirmiş dosyaların atlanmaması için dosya, tespit edilen
+  biçime göre `.pkl`/`.pt`/`.npy` uzantılı geçici bir symlink ile araca verilir. fickling `torch` zip'lerini
+  okuyamadığı için `*.pkl` üyeleri zip'ten bayt olarak çıkarılıp tek tek taranır (deserialize edilmez).
+
+### Hafif kurulum: kurulmayan paketler ve kapsam dışı biçimler
+
+Ağır isteğe bağlı bağımlılıklar bilerek **kurulmaz**:
+
+| Araç | Kurulmayan ekstralar | Kapsam dışı kalan biçimler |
+|---|---|---|
+| modelscan | `tensorflow`, `h5py` | TensorFlow SavedModel (`.pb`), Keras H5 (`.h5`/`.hdf5`) |
+| modelaudit | `tensorflow`, `h5`, `onnx`, `pytorch` (torch), `tflite`, `tensorrt`, `xgboost`, `dill`, `flax`, `joblib`, `mlflow`, `sevenzip`, `numpy1` | TF SavedModel, Keras H5, ONNX/TFLite/TensorRT derin analizi, XGBoost, 7z |
+
+Bu biçimler araçlar tarafından işlenemezse `not_scanned` + `ERROR` sinyali oluşur (fail-closed);
+sessizce "temiz" sayılmazlar. Bu biçimlerin kapsamı için ilgili ekstralar ayrı bir değerlendirmeyle eklenmelidir.
+`modelaudit` bağımlılık olarak bulut istemcileri (boto, gcs) ve `posthog` getirir, ama bunlar kullanılmaz.
+
+### Fixture'lar
+
+`tests/fixtures/<araç>/` altındaki dosyalar `tests/fixtures/capture.py` ile araçların **sentetik canary örnekleri
+üzerindeki gerçek çıktılarından** üretilir; her dosyanın başlığında araç sürümü ve çıkış kodu yazar.
+Elle yazılmış çıktı yoktur. Araç sürümü değiştirilirse `python tests/fixtures/capture.py` ile yeniden üretin.
+
 ## Üretim için notlar (rapora da girebilir)
 
 - Salt okunur dosya izinleri sadece kazara değişikliğe karşı koruma sağlar. Gerçek ortamda karantina dizini **ayrı bir servis kullanıcısına** ait olmalı ve `noexec,nosuid,nodev` ile mount edilmeli.
@@ -103,7 +181,8 @@ for row in reg.list(Status.QUARANTINED):
 ## Testler
 
 ```bash
-python -m pytest -q     # 19 test
+python -m pytest -q                  # tüm testler (tarayıcı venv'leri kuruluysa entegrasyon dahil)
+python -m pytest -q -m 'not scanner' # tarayıcı gerektirmeyenler (CI'nin ana işi)
 ```
 
-Testlerin kapsadığı durumlar: format tespiti (kılık değiştirmiş pickle dahil), symlink/FIFO/kötü isim reddi, boyut limiti, kurcalama tespiti, bilinen-kötü hash ile otomatik ret, aynı içerik uyarısı, durum geçişleri, audit zincirinde değişiklik tespiti, uçtan uca CLI.
+Testlerin kapsadığı durumlar: format tespiti (kılık değiştirmiş pickle dahil), symlink/FIFO/kötü isim reddi, boyut limiti, kurcalama tespiti, bilinen-kötü hash ile otomatik ret, aynı içerik uyarısı, durum geçişleri, audit zincirinde değişiklik tespiti, uçtan uca CLI. Aşama 2: sinyal kaydı ve idempotency, gerçek çıktı fixture'larıyla ayrıştırıcılar, fail-closed (venv yok, zaman aşımı, çökme), durum kontrolü, verify başarısızlığında taramanın durması, kılık değiştirmiş canary pickle.

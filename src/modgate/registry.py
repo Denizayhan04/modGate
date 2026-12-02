@@ -64,6 +64,19 @@ CREATE TABLE IF NOT EXISTS status_history (
     actor       TEXT NOT NULL,
     reason      TEXT
 );
+
+CREATE TABLE IF NOT EXISTS signals (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    intake_id TEXT NOT NULL REFERENCES intakes(id),
+    stage     TEXT NOT NULL,
+    source    TEXT NOT NULL,
+    severity  TEXT NOT NULL,
+    file      TEXT NOT NULL,
+    kind      TEXT NOT NULL,
+    evidence  TEXT NOT NULL,
+    at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_signals_intake_stage ON signals(intake_id, stage);
 """
 
 
@@ -130,6 +143,10 @@ class Registry:
         return old
 
     # --- reads --------------------------------------------------------------
+
+    def query(self, sql: str, params=()) -> list[sqlite3.Row]:
+        """Run a read-only query (used by modules that own their own tables)."""
+        return self._conn.execute(sql, params).fetchall()
 
     def get(self, intake_id: str) -> dict | None:
         r = self._conn.execute("SELECT * FROM intakes WHERE id = ?", (intake_id,)).fetchone()

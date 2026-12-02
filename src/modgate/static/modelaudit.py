@@ -1,0 +1,88 @@
+"""modelaudit wrapper (promptfoo/modelaudit, run from its own venv).
+
+Command: ``modelaudit scan --no-cache --no-triage -f json -o <report.json> <file>``.
+``--no-triage`` keeps documentation findings from being sent to an LLM provider, and the
+subprocess environment sets ``PROMPTFOO_DISABLE_TELEMETRY=1`` / ``NO_ANALYTICS=1`` because
+modelaudit ships opt-out PostHog telemetry. modelaudit sniffs file content, so the
+symlinked suffix matters little.
+
+Exit codes (documented in ``modelaudit scan --help`` of modelaudit 0.2.59, "Exit codes"):
+    0  success, no security issues
+    1  security issues found (scan completed) ("found issues")
+    2  errors occurred during scanning
+Anything else -> ERROR.
+
+Severity mapping (issue ``severity`` in the JSON report):
+    critical                    -> CRITICAL   kind=modelaudit_issue
+    warning                     -> SUSPICIOUS kind=modelaudit_issue
+    info / debug                -> not emitted (e.g. S902 notices); counted in evidence
+    ``has_errors`` true / ``incomplete_coverage`` true / exit 2
+                                -> ERROR      kind=scan_error
+        (``success`` is NOT used: it is false whenever any check failed, i.e. on findings)
+    ``files_scanned`` == 0      -> INFO not_scanned + ERROR
+    otherwise                   -> INFO       kind=scanned
+Unknown severity strings are treated as CRITICAL (never downgraded silently).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..signals import Severity, Signal
+from .external import ExternalScanner, RunResult, ScanFailure, tail
+
+_SEVERITY = {
+    "critical": Severity.CRITICAL,
+    "warning": Severity.SUSPICIOUS,
+}
+_IGNORED = {"info", "debug"}
+
+
+class ModelAuditScanner(ExternalScanner):
+    name = "modelaudit"
+    dist = "modelaudit"
+    uses_report_file = True
+
+    def build_command(self, target: Path, report: Path | None) -> list[str]:
+        assert report is not None
+        return [str(self.binary()), "scan", "--no-cache", "--no-triage", "-f", "json",
+                "-o", str(report), str(target)]
+
+    def parse(self, run: RunResult, rel: str) -> list[Signal]:
+        if run.exit_code not in (0, 1, 2):
+            raise ScanFailure("unexpected_exit_code")
+        if not run.report:
+            raise ScanFailure("missing_report")
+        try:
+            data = json.loads(run.report)
+            issues = data["issues"]
+            files_scanned = int(data["files_scanned"])
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+            raise ScanFailure("unparsable_report", detail=str(e), report_tail=tail(run.report)) from e
+
+        out: list[Signal] = []
+        ignored = 0
+        for it in issues:
+            level = str(it.get("severity", "")).lower()
+            if level in _IGNORED:
+                ignored += 1
+                continue
+            sev = _SEVERITY.get(level, Severity.CRITICAL)
+            out.append(self.sig(rel, sev, "modelaudit_issue", run, rule_code=it.get("rule_code"),
+                                message=str(it.get("message", ""))[:500], severity=level,
+                                check_type=it.get("type"), details=it.get("details", {})))
+        problems = []
+        if run.exit_code == 2:
+            problems.append("tool_exit_2")
+        if data.get("has_errors"):
+            problems.append("has_errors")
+        if data.get("incomplete_coverage"):
+            problems.append("incomplete_coverage")
+        if problems:
+            out.append(self.sig(rel, Severity.ERROR, "scan_error", run, reason="tool_reported_problem",
+                                problems=problems, stderr_tail=tail(run.stderr)))
+        if files_scanned == 0:
+            out.append(self.sig(rel, Severity.ERROR, "unsupported_format", run, reason="no_files_scanned"))
+        out.append(self.coverage(rel, run, files_scanned > 0, files_scanned=files_scanned,
+                                 scanners=data.get("scanner_names", []), ignored_info=ignored))
+        return out

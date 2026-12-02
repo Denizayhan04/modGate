@@ -1,6 +1,7 @@
 """ModGate command line.
 
 Exit codes: 0 ok, 1 error, 3 rejected at intake, 4 verification failed.
+`scan` exits 4 when the quarantined copy fails verification (scan stopped).
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ import sys
 from .audit import AuditLog
 from .intake import IntakeError, intake, verify
 from .registry import Registry, Status, TransitionError
+from .signals import Severity, load_with_stage
+from .static.runner import ScanStateError, scan
 from .store import Store
 
 EXIT_OK, EXIT_ERR, EXIT_REJECTED, EXIT_VERIFY = 0, 1, 3, 4
@@ -106,6 +109,47 @@ def cmd_verify(args) -> int:
     return EXIT_OK
 
 
+def _print_signals(rows) -> None:
+    for stage, sg in rows:
+        if sg.severity is Severity.INFO and sg.kind not in ("skipped_safe_format",):
+            continue
+        ev = json.dumps(sg.evidence, ensure_ascii=False, sort_keys=True)
+        print(f"  [{sg.severity.value:>10}] {stage}:{sg.source} {sg.file or '-'} {sg.kind} {ev[:160]}")
+
+
+def cmd_scan(args) -> int:
+    store, reg, audit = _open(args.store)
+    try:
+        res = scan(store, reg, audit, args.id)
+    except (IntakeError, ScanStateError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    counts = res.counts()
+    summary = "  ".join(f"{k}={v}" for k, v in counts.items())
+    if not res.verified:
+        print(f"FAIL {args.id}: verification failed, scan stopped ({summary})")
+        _print_signals((("static", s) for s in res.signals))
+        return EXIT_VERIFY
+    print(f"{args.id}: static scan done in {res.duration_ms} ms  {summary}")
+    _print_signals((("static", s) for s in res.signals))
+    return EXIT_OK
+
+
+def cmd_signals(args) -> int:
+    _, reg, _ = _open(args.store)
+    if reg.get(args.id) is None:
+        print(f"error: unknown intake {args.id}", file=sys.stderr)
+        return EXIT_ERR
+    rows = load_with_stage(reg, args.id)
+    if args.json:
+        print(json.dumps([{"stage": st, **sg.to_dict()} for st, sg in rows], indent=2, ensure_ascii=False))
+        return EXIT_OK
+    for stage, sg in rows:
+        ev = json.dumps(sg.evidence, ensure_ascii=False, sort_keys=True)
+        print(f"{sg.severity.value:<10} {stage:<8} {sg.source:<22} {sg.file or '-':<24} {sg.kind}  {ev[:200]}")
+    return EXIT_OK
+
+
 def cmd_audit_verify(args) -> int:
     store = Store(args.store)
     problems = AuditLog(store.audit).verify()
@@ -157,6 +201,15 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("verify", help="re-hash a quarantined copy against the registry")
     s.add_argument("id")
     s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("scan", help="run the static stage on a quarantined intake")
+    s.add_argument("id")
+    s.set_defaults(func=cmd_scan)
+
+    s = sub.add_parser("signals", help="show the signals recorded for an intake")
+    s.add_argument("id")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_signals)
 
     s = sub.add_parser("audit-verify", help="check the audit log hash chain")
     s.set_defaults(func=cmd_audit_verify)
