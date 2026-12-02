@@ -7,6 +7,7 @@ from conftest import make_pickle, make_safetensors, make_torch_zip
 
 from modgate import signals
 from modgate.cli import main
+from modgate.formats import Format
 from modgate.intake import IntakeError, intake, verify
 from modgate.registry import Status
 from modgate.signals import Severity, Signal
@@ -16,6 +17,8 @@ from modgate.static.runner import ScanStateError, scan
 
 class FakeAnalyzer:
     """In-process stand-in for a wrapper: records calls, emits canned signals."""
+
+    formats = frozenset(f.value for f in Format)
 
     def __init__(self, name="fake", severity=Severity.INFO, kind="scanned", raises=None):
         self.name, self.severity, self.kind, self.raises = name, severity, kind, raises
@@ -155,7 +158,8 @@ def test_missing_scanner_venv_yields_error_for_the_file(gate, tmp_path):
     missing = PickleScanScanner(venv_root=tmp_path / "deleted-venvs")
     res = scan(store, reg, audit, iid, analyzers=[missing])
     errs = [s for s in res.signals if s.severity is Severity.ERROR]
-    assert [(s.file, s.evidence["reason"]) for s in errs] == [("w.pkl", "scanner_not_installed")]
+    assert [(s.file, s.kind) for s in errs] == [("w.pkl", "scan_error"), ("w.pkl", "no_coverage")]
+    assert errs[0].evidence["reason"] == "scanner_not_installed"
     assert reg.get(iid)["status"] == "SCANNING"
 
 

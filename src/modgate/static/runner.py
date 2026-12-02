@@ -9,9 +9,14 @@ Unless ``normalize=False``, each analyzer sees the file under the canonical exte
 of its detected format (``normalize.py``). Every analyzer signal carries
 ``original_path``, ``scanned_path`` and ``normalized`` in its evidence.
 
-* everything else (pickle, pytorch_zip, numpy, unknown, and also formats such as
-  hdf5/gguf/onnx/zip that no wrapper fully covers): every analyzer runs. A tool that
-  cannot handle a file reports ``ERROR`` (fail-closed) instead of staying silent.
+* other known formats: only analyzers listed for the format in ``applicability.json``
+  run; the others get ``INFO not_applicable``. Their failures are ``ERROR``.
+* ``unknown``: every analyzer runs. A tool that explicitly says it does not support
+  the file gets ``INFO unsupported``; crashes, timeouts, unparsable output stay ``ERROR``.
+* gguf / onnx / hdf5 / keras_v3 / tf_savedmodel are outside v1 scope:
+  ``ERROR out_of_scope_format``.
+* Coverage rule: every file that is not safetensors/text needs at least one analyzer
+  that completed successfully, else ``ERROR no_coverage``.
 """
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ from ..intake import IntakeError, verify
 from ..registry import Registry, Status
 from ..signals import Severity, Signal
 from ..store import Store
+from .applicability import load_table, supported_formats
 from .base import StaticAnalyzer
 from .normalize import normalized
 
@@ -33,6 +39,9 @@ STAGE = "static"
 SOURCE = "modgate.static@1"
 SAFE_FORMATS = {Format.SAFETENSORS.value, Format.TEXT.value}
 SCANNABLE_STATES = {Status.QUARANTINED.value, Status.SCANNING.value}
+OUT_OF_SCOPE_FORMATS = {Format.GGUF.value, Format.ONNX.value, Format.HDF5.value,
+                        Format.KERAS_V3.value, Format.TF_SAVEDMODEL.value}
+OUT_OF_SCOPE_REASON = "v1 yalnızca pickle tabanlı PyTorch ve safetensors destekler"
 
 
 class ScanStateError(Exception):
@@ -67,6 +76,24 @@ def _problem_file(problem: str, known: set[str]) -> str:
     return head if sep and head in known else ""
 
 
+def _downgrade_unsupported(found: list[Signal]) -> list[Signal]:
+    """Unknown format only: an explicit "I don't support this" is not a failure.
+
+    Applies only if that is the tool's sole kind of ERROR; any crash, timeout or parse
+    error keeps everything as it is.
+    """
+    errors = [s for s in found if s.severity is Severity.ERROR]
+    if not errors or any(s.kind != "unsupported_format" for s in errors):
+        return found
+    return [Signal(s.source, Severity.INFO, s.file, "unsupported", s.evidence, s.at)
+            if s.kind == "unsupported_format" else s for s in found]
+
+
+def _completed(found: list[Signal]) -> bool:
+    return (any(s.kind == "scanned" for s in found)
+            and not any(s.severity is Severity.ERROR or s.kind == "incomplete_coverage" for s in found))
+
+
 def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
          analyzers: list[StaticAnalyzer] | None = None, actor: str = "modgate-static",
          normalize: bool = True) -> ScanResult:
@@ -77,6 +104,8 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         raise ScanStateError(
             f"intake {intake_id} is {row['status']}; scan only runs on QUARANTINED or SCANNING")
     analyzers = default_analyzers() if analyzers is None else analyzers
+    table = load_table()
+    applicable = [(a, supported_formats(a, table)) for a in analyzers]  # fails before any change
     t0 = time.monotonic()
     files = registry.files(intake_id)
     known = {f["path"] for f in files}
@@ -104,7 +133,15 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         if fmt in SAFE_FORMATS:
             out.append(Signal(SOURCE, Severity.INFO, rel, "skipped_safe_format", {"format": fmt}))
             continue
-        for a in analyzers:
+        if fmt in OUT_OF_SCOPE_FORMATS:
+            out.append(Signal(SOURCE, Severity.ERROR, rel, "out_of_scope_format",
+                              {"format": fmt, "reason": OUT_OF_SCOPE_REASON}))
+        covered = False
+        for a, formats in applicable:
+            if fmt != Format.UNKNOWN.value and fmt not in formats:
+                out.append(Signal(f"{a.name}@{a.version()}", Severity.INFO, rel, "not_applicable",
+                                  {"format": fmt}))
+                continue
             scanned_path = rel
             try:
                 with normalized(base / rel, fmt, enabled=normalize) as target:
@@ -115,10 +152,16 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
             except Exception as e:  # analyzers should not raise; if one does, fail closed
                 found = [Signal(f"{a.name}@unknown", Severity.ERROR, rel, "scan_error",
                                 {"reason": "analyzer_raised", "exception": f"{type(e).__name__}: {e}"})]
+            if fmt == Format.UNKNOWN.value:
+                found = _downgrade_unsupported(found)
             for s in found:
                 s.evidence.update(original_path=rel, scanned_path=scanned_path,
                                   normalized=scanned_path != rel)
             out.extend(found)
+            covered = covered or _completed(found)
+        if not covered:
+            out.append(Signal(SOURCE, Severity.ERROR, rel, "no_coverage",
+                              {"format": fmt, "reason": "no analyzer completed successfully"}))
     # Analyzers process hostile input as our user: make sure none of them (or anything
     # else) altered the quarantine while the scan ran.
     try:

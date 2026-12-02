@@ -18,7 +18,9 @@ Severity mapping (modelscan's own issue severities):
     CRITICAL, HIGH   -> CRITICAL   kind=unsafe_operator   (HIGH = network/file-IO operators)
     MEDIUM, LOW      -> SUSPICIOUS kind=unsafe_operator
     report ``errors`` entries / exit 2 / 4 / unparsable report -> ERROR kind=scan_error
-    exit 3 (nothing scanned)  -> INFO not_scanned + ERROR (unsupported_format)
+    exit 3, no ``errors``     -> INFO not_scanned + ERROR unsupported_format (explicit refusal;
+                                 the runner downgrades it only for ``unknown`` files)
+    exit 3 with ``errors``    -> INFO not_scanned + ERROR scan_error (parse failure)
     scanned_files non-empty   -> INFO scanned
 """
 from __future__ import annotations
@@ -73,7 +75,7 @@ class ModelScanScanner(ExternalScanner):
                                 category=er.get("category"), description=er.get("description")))
         if run.exit_code == 2 and not errors:
             out.append(self.sig(rel, Severity.ERROR, "scan_error", run, reason="tool_exit_2"))
-        if run.exit_code == 3 or not scanned_files:
+        if (run.exit_code == 3 or not scanned_files) and not errors:
             out.append(self.sig(rel, Severity.ERROR, "unsupported_format", run,
                                 reason="no_supported_files_scanned", exit_code=run.exit_code))
         out.append(self.coverage(rel, run, bool(scanned_files), scanned_files=len(scanned_files)))

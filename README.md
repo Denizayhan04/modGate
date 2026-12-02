@@ -115,9 +115,34 @@ modgate --store ./modgate-store signals <id> [--json]
 3. Durum `SCANNING` olur, her dosya için analizörler çalışır, ardından `verify()` **tekrar** çalışır; sorun varsa
    ilgili dosyalar için `ERROR` (`post_scan_tamper`) sinyali yazılır ve komut 4 ile çıkar. Sinyaller tek transaction'da kaydedilir
    (aynı aşama tekrar çalışırsa o aşamanın eski sinyalleri **değiştirilir**), audit'e `scan` kaydı düşer.
-4. `safetensors` ve `text` dosyaları taranmaz (`INFO skipped_safe_format`). Diğer tüm biçimler
-   (pickle, pytorch_zip, numpy, unknown ve hiçbir sarmalayıcının tam kapsamadığı hdf5/gguf/onnx/zip) dört
-   tarayıcıya da verilir; bir araç dosyayı işleyemezse sessiz kalmaz, `ERROR` üretir.
+4. `safetensors` ve `text` dosyaları taranmaz (`INFO skipped_safe_format`).
+5. Diğer her dosya için hangi aracın çalışacağını `static/applicability.json` belirler (aşağıda).
+
+### Uygulanabilirlik ve kapsam kuralları
+
+| Biçim | picklescan | modelscan | fickling | modelaudit |
+|---|---|---|---|---|
+| pickle | ✔ | ✔ | ✔ | ✔ |
+| pytorch_zip | ✔ | ✔ | ✔ | ✔ |
+| zip | ✔ | ✔ | – | ✔ |
+| numpy | – | – | – | ✔ |
+| gguf (v1 dışı) | – | – | – | ✔ |
+| hdf5, keras_v3, onnx, tf_savedmodel (v1 dışı), python_source | – | – | – | – |
+| unknown | hepsi denenir | | | |
+
+Her girdinin kaynağı (paket içi `dosya:satır`) ve dışlama gerekçesi `src/modgate/static/applicability.json` dosyasındadır.
+Emin olunmayan biçim uygulanabilir **sayılmaz**. Kaynak kodda desteklenir görünen iki girdi gerçek araçla çalışmadığı
+için dışlandı: modelscan `.npy` (sabitlenen numpy 2.5.5 ile çöküyor) ve modelaudit Keras v3 (`h5py` istiyor).
+`tests/test_applicability_real.py` tablodaki her çiftin temiz bir örnekte gerçekten tamamlandığını doğrular.
+
+- Uygulanamayan araç çalıştırılmaz: `INFO not_applicable`.
+- `unknown` biçimde bütün araçlar denenir. Araç açıkça desteklemediğini söylerse (ör. modelscan "desteklenen dosya
+  yok") `INFO unsupported`; çökme, zaman aşımı, ayrıştırılamayan çıktı yine `ERROR`. Bilinen biçimde "desteklemiyorum"
+  yanıtı `ERROR` kalır.
+- **Kapsam kuralı:** `safetensors`/`text` dışındaki her dosyada en az bir analizör başarıyla tamamlanmalıdır
+  (`scanned`, `ERROR` yok, `incomplete_coverage` yok); aksi hâlde `ERROR no_coverage`.
+- **v1 (Ocak) kapsamı:** *v1 yalnızca pickle tabanlı PyTorch ve safetensors destekler.* GGUF, ONNX, HDF5, Keras v3 ve
+  TF SavedModel dosyaları için `ERROR out_of_scope_format` yazılır.
 
 ### Sinyal ve fail-closed kuralları
 
@@ -126,7 +151,7 @@ modgate --store ./modgate-store signals <id> [--json]
 `not_scanned` (kapsam ölçümü) ve `evidence["duration_ms"]` yazılır.
 
 `ERROR` üretilen durumlar: araç kurulu değil (venv silinmiş), zaman aşımı (varsayılan 120 s), belgelenmemiş çıkış
-kodu, boş/ayrıştırılamayan çıktı, desteklenmeyen biçim, aracın kendi hata bildirimi. Ayrıca picklescan çıkış
+kodu, boş/ayrıştırılamayan çıktı, bilinen biçimde "desteklemiyorum" yanıtı, aracın kendi hata bildirimi. Ayrıca picklescan çıkış
 koduyla `0` dönse bile "could not parse" uyarısı verirse bu `ERROR` sayılır.
 
 ### Sabitlenen sürümler ve ciddiyet eşlemesi
@@ -171,7 +196,11 @@ SUSPICIOUS bir sinyal (incomplete_coverage dahil) tek başına kabul gerekçesi 
 
 - **modelscan uzantıya göre dispatch eder.** Normalizasyon yalnızca `formats.py` biçimi tanırsa işe yarar.
   Protokol 0/1 pickle'lar (PROTO opcode'u yok) `unknown` sayıldığı için özgün adlarıyla verilir ve modelscan
-  bunları `unsupported_format` + `ERROR` ile raporlayabilir.
+  bunları `INFO unsupported` olarak raporlayabilir; bu durumda o dosyayı modelscan kapsamamış olur.
+- **modelscan 0.8.8 ve numpy:** sabitlenen numpy 2.5.5 ile `.npy` taraması çöker; `.npy` kapsamı yalnızca
+  modelaudit'e dayanır.
+- **Tanınmayan yardımcı dosyalar** (ör. ikili tokenizer dosyaları) `unknown` sayılır ve araçlar ayrıştıramadığı için
+  reddedilir.
 - **modelaudit telemetri ve bulut bağımlılıkları:** varsayılan olarak PostHog telemetrisi açıktır (ortam
   değişkenleriyle kapatılıyor, ağ düzeyinde doğrulanmadı) ve boto, gcsfs, s3fs gibi bulut istemcileri bağımlılık
   olarak kurulur. Bunlar saldırı yüzeyini ve kapalı ağa taşınacak paket sayısını büyütür.
@@ -193,8 +222,7 @@ Ağır isteğe bağlı bağımlılıklar bilerek **kurulmaz**:
 | modelscan | `tensorflow`, `h5py` | TensorFlow SavedModel (`.pb`), Keras H5 (`.h5`/`.hdf5`) |
 | modelaudit | `tensorflow`, `h5`, `onnx`, `pytorch` (torch), `tflite`, `tensorrt`, `xgboost`, `dill`, `flax`, `joblib`, `mlflow`, `sevenzip`, `numpy1` | TF SavedModel, Keras H5, ONNX/TFLite/TensorRT derin analizi, XGBoost, 7z |
 
-Bu biçimler araçlar tarafından işlenemezse `not_scanned` + `ERROR` sinyali oluşur (fail-closed);
-sessizce "temiz" sayılmazlar. Bu biçimlerin kapsamı için ilgili ekstralar ayrı bir değerlendirmeyle eklenmelidir.
+Bu biçimler "temiz" sayılmaz: v1 kapsamı dışıdır (`out_of_scope_format`) ve/veya `no_coverage` üretir. Bu biçimlerin kapsamı için ilgili ekstralar ayrı bir değerlendirmeyle eklenmelidir.
 `modelaudit` bağımlılık olarak bulut istemcileri (boto, gcs) ve `posthog` getirir, ama bunlar kullanılmaz.
 
 ### Fixture'lar

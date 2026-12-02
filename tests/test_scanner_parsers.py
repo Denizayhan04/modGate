@@ -58,6 +58,7 @@ def test_picklescan_zip_member_reported():
 def test_modelscan_unparsable_and_unsupported_are_errors():
     _, _, sigs = parse("modelscan", "garbage_pickle")
     assert Severity.ERROR in sevs(sigs)
+    assert "unsupported_format" not in {s.kind for s in sigs}   # a parse error is not a refusal
     assert [s.kind for s in sigs if s.severity is Severity.INFO] == ["not_scanned"]
     _, _, sigs = parse("modelscan", "safetensors")
     assert {s.kind for s in sigs} == {"unsupported_format", "not_scanned"}

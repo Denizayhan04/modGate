@@ -1,0 +1,63 @@
+{
+  "_comment": [
+    "Which formats.Format values each analyzer (pinned version) supports. Sources are file:line inside the",
+    "installed package (tools/venvs/<name>/lib/python3.12/site-packages/) unless they start with 'src/'.",
+    "A format that is not listed is NOT applicable: when in doubt, leave it out.",
+    "'unknown' is not listed: for unknown files the runner tries every analyzer (runner policy).",
+    "safetensors/text are not listed: the runner never hands them to analyzers."
+  ],
+  "analyzers": {
+    "picklescan": {
+      "version": "1.0.5",
+      "formats": {
+        "pickle": "picklescan/scanner.py:255 (pickle extensions), :455 scan_pickle_bytes",
+        "pytorch_zip": "picklescan/scanner.py:254 (pytorch extensions), :570 scan_pytorch -> scan_zip_bytes",
+        "zip": "picklescan/scanner.py:256 (zip extensions), :504 scan_zip_bytes"
+      },
+      "excluded": {
+        "numpy": "picklescan/scanner.py scan_numpy imports numpy, which is not in tools/requirements-picklescan.txt"
+      }
+    },
+    "modelscan": {
+      "version": "0.8.8",
+      "formats": {
+        "pickle": "modelscan/settings.py:59 PickleUnsafeOpScan supported_extensions",
+        "pytorch_zip": "modelscan/settings.py:70 PyTorchUnsafeOpScan extensions; modelscan/modelscan.py:94 zip member iteration",
+        "zip": "modelscan/settings.py:30 supported_zip_extensions; modelscan/modelscan.py:94"
+      },
+      "excluded": {
+        "numpy": "listed in modelscan/settings.py:55 but broken: crashes with the pinned numpy 2.5.5 (numpy.lib.format has no _check_version), observed by tests/test_applicability_real.py",
+        "hdf5": "h5py extra not installed",
+        "keras_v3": "h5py extra not installed",
+        "tf_savedmodel": "tensorflow extra not installed"
+      }
+    },
+    "fickling": {
+      "version": "0.1.13",
+      "formats": {
+        "pickle": "fickling/cli.py:179 ('static analyzer and interpreter for Python pickle data')",
+        "pytorch_zip": "src/modgate/static/fickling.py prepare(): *.pkl members are extracted and scanned as pickles"
+      },
+      "excluded": {
+        "zip": "no claim for generic archives",
+        "numpy": "pickle analyzer only"
+      }
+    },
+    "modelaudit": {
+      "version": "0.2.59",
+      "formats": {
+        "pickle": "modelaudit/scanners/pickle_scanner.py:2582 supported_extensions",
+        "pytorch_zip": "modelaudit/scanners/pytorch_zip_scanner.py:544 supported_extensions",
+        "numpy": "modelaudit/scanners/numpy_scanner.py:199 supported_extensions (numpy is pinned)",
+        "zip": "modelaudit/scanners/zip_scanner.py:144 supported_extensions",
+        "gguf": "modelaudit/scanners/gguf_scanner.py:343 supported_extensions (no extra dependency)"
+      },
+      "excluded": {
+        "keras_v3": "scanner exists but exits 2 without h5py ('h5py is required for Keras H5 scanning'), observed",
+        "hdf5": "h5py extra not installed",
+        "onnx": "onnx extra not installed",
+        "tf_savedmodel": "tensorflow extra not installed"
+      }
+    }
+  }
+}
