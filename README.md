@@ -112,7 +112,8 @@ modgate --store ./modgate-store signals <id> [--json]
 1. İntake `QUARANTINED` veya `SCANNING` durumunda olmalı; `REJECTED`, `RELEASED`, `CONVERTING`, `SIGNING` için `scan` hata verir.
 2. `verify()` çalışır. **Başarısız olursa** her sorun için `ERROR` (`verify_failed`) sinyali yazılır, tarama durur,
    değişmiş dosyalar hiçbir analizöre verilmez, durum `QUARANTINED` kalır (komut çıkış kodu 4).
-3. Durum `SCANNING` olur, her dosya için analizörler çalışır, sinyaller tek transaction'da kaydedilir
+3. Durum `SCANNING` olur, her dosya için analizörler çalışır, ardından `verify()` **tekrar** çalışır; sorun varsa
+   ilgili dosyalar için `ERROR` (`post_scan_tamper`) sinyali yazılır ve komut 4 ile çıkar. Sinyaller tek transaction'da kaydedilir
    (aynı aşama tekrar çalışırsa o aşamanın eski sinyalleri **değiştirilir**), audit'e `scan` kaydı düşer.
 4. `safetensors` ve `text` dosyaları taranmaz (`INFO skipped_safe_format`). Diğer tüm biçimler
    (pickle, pytorch_zip, numpy, unknown ve hiçbir sarmalayıcının tam kapsamadığı hdf5/gguf/onnx/zip) dört
@@ -163,6 +164,9 @@ modelaudit analizi tamamlayamadığını bildirirse `SUSPICIOUS` / `kind="incomp
 Doğrudan REJECT mi, yalnızca CONVERT_ONLY mi, yoksa diğer tarayıcıların kapsamına mı bakmalı? CLAUDE.md'deki
 fail-closed kuralıyla birlikte, karar kuralları dondurulmadan önce yanıtlanmalıdır.
 
+**`decide/` için bağlayıcı ilke:** Bir dosya için herhangi bir analizör ERROR verdiyse karar REJECT'tir.
+SUSPICIOUS bir sinyal (incomplete_coverage dahil) tek başına kabul gerekçesi olamaz.
+
 ### Bilinen sınırlamalar
 
 - **modelscan uzantıya göre dispatch eder.** Normalizasyon yalnızca `formats.py` biçimi tanırsa işe yarar.
@@ -175,8 +179,10 @@ fail-closed kuralıyla birlikte, karar kuralları dondurulmadan önce yanıtlanm
   yetkileriyle istismar edilebilir; ayrı venv ve temiz ortam bir sandbox **değildir**. Masaüstünde ağsız bir
   container içinde çalıştırılacaklar (henüz yapılmadı).
 - Normalizasyon hardlink'i karantina dosyasıyla aynı inode'u paylaşır; kötü niyetli ya da ele geçirilmiş bir araç
-  aynı kullanıcı olarak dosyayı değiştirebilir (özgün yolla da mümkündür). `verify` bunu sonraki çalıştırmada
-  yakalar; container'da karantina salt okunur mount edilmelidir.
+  aynı kullanıcı olarak dosyayı değiştirebilir (özgün yolla da mümkündür). Önlem olarak runner tüm
+  analizörlerden sonra `verify()`'ı tekrar çalıştırır ve değişikliği `post_scan_tamper` (`ERROR`) olarak kaydeder.
+  Bu yalnızca *tespit* eder: tarama sırasında değiştirip sonunda geri yazan bir saldırgan yakalanmaz ve registry
+  ile aynı kullanıcıya erişen bir araç kayıtları da değiştirebilir. Container'da karantina salt okunur mount edilmelidir.
 
 ### Hafif kurulum: kurulmayan paketler ve kapsam dışı biçimler
 

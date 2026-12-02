@@ -1,4 +1,4 @@
-"""Static stage driver: verify -> SCANNING -> analyzers per file -> signals -> audit.
+"""Static stage driver: verify -> SCANNING -> analyzers per file -> verify -> signals -> audit.
 
 The stage emits signals only; the intake stays in SCANNING because the verdict is
 produced later by ``decide/`` (project rule 4). Analyzer choice depends on the
@@ -42,7 +42,8 @@ class ScanStateError(Exception):
 @dataclass
 class ScanResult:
     intake_id: str
-    verified: bool
+    verified: bool                  # False: pre-scan verify failed, nothing was analysed
+    tampered: bool = False          # True: quarantined copy changed during the scan
     signals: list[Signal] = field(default_factory=list)
     duration_ms: int = 0
 
@@ -88,7 +89,7 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         sigs.record(registry, intake_id, STAGE, out)
         audit.append("scan", {"id": intake_id, "ok": False, "stopped": "verify_failed",
                               "problems": problems})
-        return ScanResult(intake_id, False, out, int((time.monotonic() - t0) * 1000))
+        return ScanResult(intake_id, False, False, out, int((time.monotonic() - t0) * 1000))
 
     if row["status"] == Status.QUARANTINED.value:
         registry.set_status(intake_id, Status.SCANNING, actor, "static scan started")
@@ -118,13 +119,23 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
                 s.evidence.update(original_path=rel, scanned_path=scanned_path,
                                   normalized=scanned_path != rel)
             out.extend(found)
+    # Analyzers process hostile input as our user: make sure none of them (or anything
+    # else) altered the quarantine while the scan ran.
+    try:
+        after = verify(store, registry, intake_id)
+    except Exception as e:  # fail closed: an unverifiable quarantine counts as tampered
+        after = [f"verification failed: {type(e).__name__}: {e}"]
+    out.extend(Signal("modgate.intake@1", Severity.ERROR, _problem_file(p, known), "post_scan_tamper",
+                      {"problem": p}) for p in after)
+
     ms = int((time.monotonic() - t0) * 1000)
     out.append(Signal(SOURCE, Severity.INFO, "", "stage_complete", {
         "duration_ms": ms, "files": len(files), "normalize": normalize,
         "analyzers": {a.name: a.version() for a in analyzers},
     }))
     sigs.record(registry, intake_id, STAGE, out)
-    result = ScanResult(intake_id, True, out, ms)
-    audit.append("scan", {"id": intake_id, "ok": True, "counts": result.counts(), "normalize": normalize,
+    result = ScanResult(intake_id, True, bool(after), out, ms)
+    audit.append("scan", {"id": intake_id, "ok": not after, "post_scan_problems": after,
+                          "counts": result.counts(), "normalize": normalize,
                           "analyzers": {a.name: a.version() for a in analyzers}, "duration_ms": ms})
     return result

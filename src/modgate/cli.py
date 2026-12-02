@@ -1,7 +1,8 @@
 """ModGate command line.
 
 Exit codes: 0 ok, 1 error, 3 rejected at intake, 4 verification failed.
-`scan` exits 4 when the quarantined copy fails verification (scan stopped).
+`scan` exits 4 when the quarantined copy fails verification, either before scanning
+(scan stopped) or after it (changed during the scan).
 """
 from __future__ import annotations
 
@@ -128,6 +129,10 @@ def cmd_scan(args) -> int:
     summary = "  ".join(f"{k}={v}" for k, v in counts.items())
     if not res.verified:
         print(f"FAIL {args.id}: verification failed, scan stopped ({summary})")
+        _print_signals((("static", s) for s in res.signals))
+        return EXIT_VERIFY
+    if res.tampered:
+        print(f"FAIL {args.id}: quarantined copy changed during the scan ({summary})")
         _print_signals((("static", s) for s in res.signals))
         return EXIT_VERIFY
     print(f"{args.id}: static scan done in {res.duration_ms} ms  {summary}")

@@ -192,6 +192,49 @@ def test_cli_no_normalize_flag(gate, tmp_path, monkeypatch):
         assert stage.evidence["normalize"] is expected
 
 
+# --- post-scan verification ---------------------------------------------------------------
+
+class TamperingAnalyzer(FakeAnalyzer):
+    """Stands in for a compromised scanner: rewrites the file it was handed."""
+
+    def analyze(self, path, *, rel=None, fmt=None):
+        found = super().analyze(path, rel=rel, fmt=fmt)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+        path.write_bytes(b"tampered during scan")
+        return found
+
+
+@pytest.mark.parametrize("normalize", [True, False])
+def test_tampering_during_scan_is_detected(gate, tmp_path, normalize):
+    store, reg, audit = gate
+    # a disguised pickle: with normalization the analyzer gets a hardlink, not the original path
+    iid = _make(gate, tmp_path, {"model.safetensors": make_pickle, "ok.json": lambda p: p.write_text("{}")})
+    res = scan(store, reg, audit, iid, analyzers=[TamperingAnalyzer()], normalize=normalize)
+
+    assert res.verified and res.tampered
+    got = [s for s in signals.load(reg, iid, "static") if s.kind == "post_scan_tamper"]
+    assert [(s.file, s.severity) for s in got] == [("model.safetensors", Severity.ERROR)]
+    assert "sha256 mismatch" in got[0].evidence["problem"]
+    assert audit.verify() == []
+    last = json.loads(store.audit.read_text().splitlines()[-1])
+    assert last["data"]["ok"] is False and last["data"]["post_scan_problems"]
+
+
+def test_clean_scan_has_no_tamper_signal(gate, tmp_path):
+    store, reg, audit = gate
+    iid = _make(gate, tmp_path, {"w.pkl": make_pickle})
+    res = scan(store, reg, audit, iid, analyzers=[FakeAnalyzer()])
+    assert not res.tampered and not any(s.kind == "post_scan_tamper" for s in res.signals)
+
+
+def test_cli_scan_exits_4_on_tampering(gate, tmp_path, monkeypatch, capsys):
+    store, reg, audit = gate
+    iid = _make(gate, tmp_path, {"w.pkl": make_pickle})
+    monkeypatch.setattr("modgate.static.runner.default_analyzers", lambda: [TamperingAnalyzer()])
+    assert main(["--store", str(store.root), "scan", iid]) == 4
+    assert "changed during the scan" in capsys.readouterr().out
+
+
 # --- CLI ---------------------------------------------------------------------------------
 
 def test_cli_signals_json_and_unknown_ids(gate, tmp_path, capsys):
