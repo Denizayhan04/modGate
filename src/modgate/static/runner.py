@@ -5,6 +5,10 @@ produced later by ``decide/`` (project rule 4). Analyzer choice depends on the
 content-detected format recorded at intake:
 
 * ``safetensors`` / ``text``: data-only, only ``INFO skipped_safe_format``.
+Unless ``normalize=False``, each analyzer sees the file under the canonical extension
+of its detected format (``normalize.py``). Every analyzer signal carries
+``original_path``, ``scanned_path`` and ``normalized`` in its evidence.
+
 * everything else (pickle, pytorch_zip, numpy, unknown, and also formats such as
   hdf5/gguf/onnx/zip that no wrapper fully covers): every analyzer runs. A tool that
   cannot handle a file reports ``ERROR`` (fail-closed) instead of staying silent.
@@ -13,6 +17,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .. import signals as sigs
 from ..audit import AuditLog
@@ -22,6 +27,7 @@ from ..registry import Registry, Status
 from ..signals import Severity, Signal
 from ..store import Store
 from .base import StaticAnalyzer
+from .normalize import normalized
 
 STAGE = "static"
 SOURCE = "modgate.static@1"
@@ -61,7 +67,8 @@ def _problem_file(problem: str, known: set[str]) -> str:
 
 
 def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
-         analyzers: list[StaticAnalyzer] | None = None, actor: str = "modgate-static") -> ScanResult:
+         analyzers: list[StaticAnalyzer] | None = None, actor: str = "modgate-static",
+         normalize: bool = True) -> ScanResult:
     row = registry.get(intake_id)
     if row is None:
         raise IntakeError(f"unknown intake: {intake_id}")
@@ -97,18 +104,27 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
             out.append(Signal(SOURCE, Severity.INFO, rel, "skipped_safe_format", {"format": fmt}))
             continue
         for a in analyzers:
+            scanned_path = rel
             try:
-                out.extend(a.analyze(base / rel, rel=rel, fmt=fmt))
+                with normalized(base / rel, fmt, enabled=normalize) as target:
+                    changed = target.name != Path(rel).name
+                    if changed:
+                        scanned_path = (Path(rel).parent / target.name).as_posix()
+                    found = a.analyze(target, rel=rel, fmt=fmt)
             except Exception as e:  # analyzers should not raise; if one does, fail closed
-                out.append(Signal(f"{a.name}@unknown", Severity.ERROR, rel, "scan_error",
-                                  {"reason": "analyzer_raised", "exception": f"{type(e).__name__}: {e}"}))
+                found = [Signal(f"{a.name}@unknown", Severity.ERROR, rel, "scan_error",
+                                {"reason": "analyzer_raised", "exception": f"{type(e).__name__}: {e}"})]
+            for s in found:
+                s.evidence.update(original_path=rel, scanned_path=scanned_path,
+                                  normalized=scanned_path != rel)
+            out.extend(found)
     ms = int((time.monotonic() - t0) * 1000)
     out.append(Signal(SOURCE, Severity.INFO, "", "stage_complete", {
-        "duration_ms": ms, "files": len(files),
+        "duration_ms": ms, "files": len(files), "normalize": normalize,
         "analyzers": {a.name: a.version() for a in analyzers},
     }))
     sigs.record(registry, intake_id, STAGE, out)
     result = ScanResult(intake_id, True, out, ms)
-    audit.append("scan", {"id": intake_id, "ok": True, "counts": result.counts(),
+    audit.append("scan", {"id": intake_id, "ok": True, "counts": result.counts(), "normalize": normalize,
                           "analyzers": {a.name: a.version() for a in analyzers}, "duration_ms": ms})
     return result

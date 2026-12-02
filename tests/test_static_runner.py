@@ -7,7 +7,7 @@ from conftest import make_pickle, make_safetensors, make_torch_zip
 
 from modgate import signals
 from modgate.cli import main
-from modgate.intake import IntakeError, intake
+from modgate.intake import IntakeError, intake, verify
 from modgate.registry import Status
 from modgate.signals import Severity, Signal
 from modgate.static.picklescan import PickleScanScanner
@@ -20,12 +20,14 @@ class FakeAnalyzer:
     def __init__(self, name="fake", severity=Severity.INFO, kind="scanned", raises=None):
         self.name, self.severity, self.kind, self.raises = name, severity, kind, raises
         self.calls: list[tuple[str, str]] = []
+        self.seen: list[tuple[str, bytes]] = []
 
     def version(self):
         return "1.0"
 
     def analyze(self, path, *, rel=None, fmt=None):
         self.calls.append((rel, fmt))
+        self.seen.append((path.name, path.read_bytes()))
         if self.raises:
             raise self.raises
         return [Signal(f"{self.name}@1.0", self.severity, rel, self.kind, {"duration_ms": 1})]
@@ -155,6 +157,39 @@ def test_missing_scanner_venv_yields_error_for_the_file(gate, tmp_path):
     errs = [s for s in res.signals if s.severity is Severity.ERROR]
     assert [(s.file, s.evidence["reason"]) for s in errs] == [("w.pkl", "scanner_not_installed")]
     assert reg.get(iid)["status"] == "SCANNING"
+
+
+# --- name normalization -------------------------------------------------------------------
+
+@pytest.mark.parametrize("normalize", [True, False])
+def test_normalization_renames_by_detected_format(gate, tmp_path, normalize):
+    store, reg, audit = gate
+    iid = _make(gate, tmp_path, {"model.safetensors": make_pickle, "weights.bin": make_torch_zip})
+    originals = {f["path"]: (store.files_dir(iid) / f["path"]).read_bytes() for f in reg.files(iid)}
+    a = FakeAnalyzer()
+    res = scan(store, reg, audit, iid, analyzers=[a], normalize=normalize)
+
+    names = ("model.pkl", "weights.pt") if normalize else ("model.safetensors", "weights.bin")
+    assert [n for n, _ in a.seen] == list(names)
+    assert [b for _, b in a.seen] == [originals["model.safetensors"], originals["weights.bin"]]
+    ev = {s.file: s.evidence for s in res.signals if s.source == "fake@1.0"}
+    assert ev["model.safetensors"]["original_path"] == "model.safetensors"
+    assert ev["model.safetensors"]["scanned_path"] == names[0]
+    assert ev["weights.bin"]["scanned_path"] == names[1]
+    assert ev["weights.bin"]["normalized"] is normalize
+    assert next(s for s in res.signals if s.kind == "stage_complete").evidence["normalize"] is normalize
+    assert verify(store, reg, iid) == []   # quarantined copy untouched
+
+
+def test_cli_no_normalize_flag(gate, tmp_path, monkeypatch):
+    store, reg, audit = gate
+    iid = _make(gate, tmp_path, {"w.pkl": make_pickle})
+    a = FakeAnalyzer()
+    monkeypatch.setattr("modgate.static.runner.default_analyzers", lambda: [a])
+    for flags, expected in (([], True), (["--no-normalize"], False)):
+        assert main(["--store", str(store.root), "scan", iid, *flags]) == 0
+        stage = next(s for s in signals.load(reg, iid) if s.kind == "stage_complete")
+        assert stage.evidence["normalize"] is expected
 
 
 # --- CLI ---------------------------------------------------------------------------------

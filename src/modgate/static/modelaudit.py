@@ -4,7 +4,7 @@ Command: ``modelaudit scan --no-cache --no-triage -f json -o <report.json> <file
 ``--no-triage`` keeps documentation findings from being sent to an LLM provider, and the
 subprocess environment sets ``PROMPTFOO_DISABLE_TELEMETRY=1`` / ``NO_ANALYTICS=1`` because
 modelaudit ships opt-out PostHog telemetry. modelaudit sniffs file content, so the
-symlinked suffix matters little.
+file extension matters little to it.
 
 Exit codes (documented in ``modelaudit scan --help`` of modelaudit 0.2.59, "Exit codes"):
     0  success, no security issues
@@ -16,8 +16,9 @@ Severity mapping (issue ``severity`` in the JSON report):
     critical                    -> CRITICAL   kind=modelaudit_issue
     warning                     -> SUSPICIOUS kind=modelaudit_issue
     info / debug                -> not emitted (e.g. S902 notices); counted in evidence
-    ``has_errors`` true / ``incomplete_coverage`` true / exit 2
-                                -> ERROR      kind=scan_error
+    ``has_errors`` true / exit 2 -> ERROR      kind=scan_error
+    ``incomplete_coverage`` true  -> SUSPICIOUS kind=incomplete_coverage
+        (how to treat partial analysis is an open question for ``decide/``)
         (``success`` is NOT used: it is false whenever any check failed, i.e. on findings)
     ``files_scanned`` == 0      -> INFO not_scanned + ERROR
     otherwise                   -> INFO       kind=scanned
@@ -76,11 +77,13 @@ class ModelAuditScanner(ExternalScanner):
             problems.append("tool_exit_2")
         if data.get("has_errors"):
             problems.append("has_errors")
-        if data.get("incomplete_coverage"):
-            problems.append("incomplete_coverage")
         if problems:
             out.append(self.sig(rel, Severity.ERROR, "scan_error", run, reason="tool_reported_problem",
                                 problems=problems, stderr_tail=tail(run.stderr)))
+        if data.get("incomplete_coverage"):
+            out.append(self.sig(rel, Severity.SUSPICIOUS, "incomplete_coverage", run,
+                                failed_checks=data.get("failed_checks"),
+                                total_checks=data.get("total_checks")))
         if files_scanned == 0:
             out.append(self.sig(rel, Severity.ERROR, "unsupported_format", run, reason="no_files_scanned"))
         out.append(self.coverage(rel, run, files_scanned > 0, files_scanned=files_scanned,

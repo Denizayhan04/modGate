@@ -120,7 +120,7 @@ def _print_signals(rows) -> None:
 def cmd_scan(args) -> int:
     store, reg, audit = _open(args.store)
     try:
-        res = scan(store, reg, audit, args.id)
+        res = scan(store, reg, audit, args.id, normalize=not args.no_normalize)
     except (IntakeError, ScanStateError) as e:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_ERR
@@ -204,6 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="run the static stage on a quarantined intake")
     s.add_argument("id")
+    s.add_argument("--no-normalize", action="store_true",
+                   help="give scanners the original file name (vanilla runs, for benchmarking)")
     s.set_defaults(func=cmd_scan)
 
     s = sub.add_parser("signals", help="show the signals recorded for an intake")

@@ -4,7 +4,7 @@ Synthetic canary samples only; nothing is ever deserialized (scanners read bytes
 """
 import pytest
 from conftest import make_pickle, make_safetensors
-from samplegen import write_canary_pickle, write_canary_torch_zip
+from samplegen import CANARY_OS_SYSTEM_P2, write_canary_pickle, write_canary_torch_zip
 
 from modgate import signals
 from modgate.cli import main
@@ -46,12 +46,6 @@ def test_canary_torch_zip_flagged(scanner, tmp_path):
     assert {s.severity for s in sigs} & {Severity.CRITICAL, Severity.SUSPICIOUS}
 
 
-def test_disguised_canary_flagged_even_when_format_is_wrong(scanner, tmp_path):
-    p = write_canary_pickle(tmp_path / "model.safetensors")
-    sigs = scanner.analyze(p, rel="model.safetensors", fmt="pickle")
-    assert {s.severity for s in sigs} & {Severity.CRITICAL, Severity.SUSPICIOUS}
-
-
 def test_benign_pickle_is_not_flagged(scanner, tmp_path):
     p = make_pickle(tmp_path / "w.pkl")
     sigs = scanner.analyze(p, rel="w.pkl", fmt="pickle")
@@ -77,3 +71,25 @@ def test_disguised_canary_through_full_stage(gate, tmp_path, capsys):
     assert audit.verify() == []
     assert main(["--store", str(store.root), "scan", iid]) == 0
     assert main(["--store", str(store.root), "signals", iid]) == 0
+
+
+@pytest.mark.parametrize("normalize", [True, False])
+def test_modelscan_on_disguised_canary_with_and_without_normalization(gate, tmp_path, normalize):
+    store, reg, audit = gate
+    sc = ModelScanScanner()
+    if not sc.binary().is_file():
+        pytest.skip("modelscan venv missing")
+    p = write_canary_pickle(tmp_path / "model.safetensors", CANARY_OS_SYSTEM_P2)
+    iid = intake(store, reg, audit, p).id
+    assert reg.files(iid)[0]["format"] == "pickle"
+    res = scan(store, reg, audit, iid, analyzers=[sc], normalize=normalize)
+    mine = [s for s in res.signals if s.source.startswith("modelscan@")]
+    kinds = {s.kind for s in mine}
+    if normalize:
+        assert "unsafe_operator" in kinds and "unsupported_format" not in kinds
+        assert all(s.evidence["scanned_path"] == "model.pkl" for s in mine)
+    else:
+        assert kinds == {"unsupported_format", "not_scanned"}
+        assert all(s.evidence["scanned_path"] == "model.safetensors" for s in mine)
+    assert all(s.evidence["original_path"] == "model.safetensors" for s in mine)
+    assert all(s.evidence["normalized"] is normalize for s in mine)

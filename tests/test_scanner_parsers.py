@@ -1,4 +1,5 @@
 """Parser tests against REAL captured tool output (tests/fixtures, see capture.py)."""
+import json
 import stat
 import sys
 
@@ -78,9 +79,23 @@ def test_fickling_zip_member_label_in_evidence():
     assert {s.evidence.get("member") for s in sigs} == {"archive/data.pkl"}
 
 
-def test_modelaudit_garbage_is_suspicious_and_error():
-    _, _, sigs = parse("modelaudit", "garbage_pickle")
-    assert {Severity.SUSPICIOUS, Severity.ERROR} <= sevs(sigs)
+def test_modelaudit_incomplete_coverage_is_its_own_suspicious_kind():
+    for case in ("garbage_pickle", "canary_pickle"):
+        _, _, sigs = parse("modelaudit", case)
+        inc = [s for s in sigs if s.kind == "incomplete_coverage"]
+        assert [s.severity for s in inc] == [Severity.SUSPICIOUS]
+        assert Severity.ERROR not in sevs(sigs)
+
+
+@pytest.mark.parametrize("change", [{"has_errors": True}, {}])
+def test_modelaudit_real_errors_stay_error(change):
+    run, version = load_run("modelaudit", "benign_pickle")
+    sc = ModelAuditScanner()
+    sc._version = version
+    report = json.dumps({**json.loads(run.report), **change})
+    exit_code = run.exit_code if change else 2
+    sigs = sc.parse(RunResult(exit_code, run.stdout, run.stderr, report, run.target), "m.bin")
+    assert Severity.ERROR in sevs(sigs)
 
 
 def test_modelaudit_info_notices_are_not_emitted_as_findings():

@@ -3,7 +3,7 @@
 Command: ``modelscan scan -r json -o <report.json> -p <file>``. The JSON report is
 read from the ``-o`` file because the console banner and rich line-wrapping make
 stdout unusable. modelscan picks a scanner by file *extension*, so the file is
-exposed under a suffix derived from the detected format (see ``external.py``).
+runner exposes it under a suffix derived from the detected format (``normalize.py``).
 
 Exit codes (verified in ``modelscan/cli.py`` of modelscan 0.8.8: the ``return 3/2/1/0``
 block after ``generate_report()`` and ``sys.exit`` handling at the end of ``scan``):

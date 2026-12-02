@@ -135,7 +135,7 @@ koduyla `0` dönse bile "could not parse" uyarısı verirse bu `ERROR` sayılır
 | picklescan | 1.0.5 | `1` (`cli.py` `main()`; `2` = hata) | `dangerous import` | özet: `Suspicious globals > 0` |
 | modelscan | 0.8.8 | `1` (`cli.py`; `2` hata, `3` desteklenen dosya yok, `4` kullanım) | CRITICAL, HIGH | MEDIUM, LOW |
 | fickling | 0.1.13 | `1` (`constants.py`, `cli.py`; `2` = ayrıştırma hatası) | LIKELY_UNSAFE, LIKELY_OVERTLY_MALICIOUS, OVERTLY_MALICIOUS | POSSIBLY_UNSAFE, SUSPICIOUS |
-| modelaudit | 0.2.59 | `1` (`modelaudit scan --help` "Exit codes"; `2` hata) | `critical` | `warning` |
+| modelaudit | 0.2.59 | `1` (`modelaudit scan --help` "Exit codes"; `2` hata) | `critical` | `warning`, `incomplete_coverage: true` |
 
 Tam tablolar her sarmalayıcının docstring'indedir (`src/modgate/static/`). `info`/`debug` düzeyli
 modelaudit bulguları sinyal olmaz, sayısı `evidence["ignored_info"]` içinde tutulur.
@@ -149,9 +149,34 @@ modelaudit bulguları sinyal olmaz, sayısı `evidence["ignored_info"]` içinde 
   **modelaudit varsayılan olarak PostHog telemetrisi gönderir**; sarmalayıcı `PROMPTFOO_DISABLE_TELEMETRY=1`
   ve `NO_ANALYTICS=1` verir, `--no-cache --no-triage` ile LLM/ağ kullanımını kapatır. Kapalı ağ ortamında
   yine de ağ erişimini işletim sistemi düzeyinde kesin.
-- modelscan uzantıya bakarak tarayıcı seçer. Kılık değiştirmiş dosyaların atlanmaması için dosya, tespit edilen
-  biçime göre `.pkl`/`.pt`/`.npy` uzantılı geçici bir symlink ile araca verilir. fickling `torch` zip'lerini
+- **Format normalizasyonu:** runner her dosyayı araca, `formats.py`'nin içerikten tespit ettiği biçimin uzantısıyla
+  (`pickle` → `.pkl`, `pytorch_zip` → `.pt`, ...) geçici bir hardlink (olmazsa kopya) olarak verir. Her sinyalin
+  `evidence` alanında `original_path`, `scanned_path` ve `normalized` bulunur. `modgate scan <id> --no-normalize`
+  araçları özgün dosya adıyla ("vanilla") çalıştırır; benchmark karşılaştırmaları için kullanılır.
+- fickling `torch` zip'lerini
   okuyamadığı için `*.pkl` üyeleri zip'ten bayt olarak çıkarılıp tek tek taranır (deserialize edilmez).
+
+### modelaudit `incomplete_coverage` (decide/ için açık soru)
+
+modelaudit analizi tamamlayamadığını bildirirse `SUSPICIOUS` / `kind="incomplete_coverage"` sinyali yazılır
+(`has_errors` ve çıkış kodu `2` ise `ERROR` kalır). **Açık soru:** `decide/` kısmi analizi nasıl ele almalı?
+Doğrudan REJECT mi, yalnızca CONVERT_ONLY mi, yoksa diğer tarayıcıların kapsamına mı bakmalı? CLAUDE.md'deki
+fail-closed kuralıyla birlikte, karar kuralları dondurulmadan önce yanıtlanmalıdır.
+
+### Bilinen sınırlamalar
+
+- **modelscan uzantıya göre dispatch eder.** Normalizasyon yalnızca `formats.py` biçimi tanırsa işe yarar.
+  Protokol 0/1 pickle'lar (PROTO opcode'u yok) `unknown` sayıldığı için özgün adlarıyla verilir ve modelscan
+  bunları `unsupported_format` + `ERROR` ile raporlayabilir.
+- **modelaudit telemetri ve bulut bağımlılıkları:** varsayılan olarak PostHog telemetrisi açıktır (ortam
+  değişkenleriyle kapatılıyor, ağ düzeyinde doğrulanmadı) ve boto, gcsfs, s3fs gibi bulut istemcileri bağımlılık
+  olarak kurulur. Bunlar saldırı yüzeyini ve kapalı ağa taşınacak paket sayısını büyütür.
+- **Tarayıcılar da düşmanca girdi işler.** Ayrıştırıcılarındaki bir açık, ModGate'i çalıştıran kullanıcının
+  yetkileriyle istismar edilebilir; ayrı venv ve temiz ortam bir sandbox **değildir**. Masaüstünde ağsız bir
+  container içinde çalıştırılacaklar (henüz yapılmadı).
+- Normalizasyon hardlink'i karantina dosyasıyla aynı inode'u paylaşır; kötü niyetli ya da ele geçirilmiş bir araç
+  aynı kullanıcı olarak dosyayı değiştirebilir (özgün yolla da mümkündür). `verify` bunu sonraki çalıştırmada
+  yakalar; container'da karantina salt okunur mount edilmelidir.
 
 ### Hafif kurulum: kurulmayan paketler ve kapsam dışı biçimler
 

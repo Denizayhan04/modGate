@@ -25,6 +25,7 @@ from modgate.static import external  # noqa: E402
 from modgate.static.fickling import FicklingScanner  # noqa: E402
 from modgate.static.modelaudit import ModelAuditScanner  # noqa: E402
 from modgate.static.modelscan import ModelScanScanner  # noqa: E402
+from modgate.static.normalize import normalized  # noqa: E402
 from modgate.static.picklescan import PickleScanScanner  # noqa: E402
 
 SCANNERS = [PickleScanScanner, ModelScanScanner, FicklingScanner, ModelAuditScanner]
@@ -66,7 +67,8 @@ def main() -> int:
                     return []
 
                 scanner.parse = record  # type: ignore[method-assign]
-                scanner.analyze(path, rel=path.name, fmt=fmt)
+                with normalized(path, fmt) as target:  # same naming as the static runner
+                    scanner.analyze(target, rel=path.name, fmt=fmt)
                 for i, run in enumerate(runs):
                     name = case if len(runs) == 1 else f"{case}.{i}"
                     header = [

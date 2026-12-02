@@ -27,6 +27,10 @@ izin listesini kullan; her girdinin kaynağını dosyada belirt.
 Testler: `test-samples` skill'ine uygun sentetik örneklerle her `kind` için en az bir
 pozitif ve bir negatif test; STACK_GLOBAL ve protokol 0–5 varyantları; torch zip içi pickle.
 
+> **Not (Aşama 2'den):** formats.py protokol 0/1 pickle'ları (PROTO opcode'u olmayan)
+> unknown olarak sınıflıyor; opcode analizörü pickletools ile bunları da pickle olarak
+> tanıyıp formats.py'ye geri besleyebilir.
+
 ## Bölüm B — Geliştirme veri seti
 
 1. `tools/fetch_devset.py`: SafePickle'ın Hugging Face'teki etiketli veri setini

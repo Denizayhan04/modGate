@@ -6,9 +6,8 @@ Each scanner lives in its own virtualenv (``tools/venvs/<name>/``, see
 environment and a private temporary working directory/HOME.
 
 The scanned file is exposed to the tool through a symlink inside that temporary
-directory whose suffix follows the *detected* format (``.pkl`` for pickle, ``.pt``
-for a PyTorch zip, ...). Some scanners (modelscan) choose their scanner by file
-extension, so a pickle disguised as ``model.safetensors`` would otherwise be skipped.
+directory under the *same name* it was given. Choosing a name that matches the detected
+format is the runner's job (see ``normalize.py``), so wrappers stay "vanilla".
 """
 from __future__ import annotations
 
@@ -24,14 +23,6 @@ from ..signals import Severity, Signal
 
 DEFAULT_TIMEOUT_S = 120
 STDERR_TAIL = 2048
-
-# Suffix handed to extension-driven tools, by detected format value.
-FORMAT_SUFFIX = {
-    "pickle": ".pkl",
-    "pytorch_zip": ".pt",
-    "numpy": ".npy",
-}
-
 
 def tools_root() -> Path:
     env = os.environ.get("MODGATE_TOOLS_DIR")
@@ -120,9 +111,10 @@ class ExternalScanner:
         raise NotImplementedError
 
     def prepare(self, path: Path, workdir: Path, fmt: str | None) -> list[Target]:
-        """Expose ``path`` to the tool; default: one symlink with a format-based suffix."""
-        suffix = FORMAT_SUFFIX.get(fmt or "") or path.suffix
-        link = workdir / f"target{suffix}"
+        """Expose ``path`` to the tool; default: one symlink with the same file name."""
+        inner = workdir / "input"  # own directory: the name cannot collide with reports/HOME
+        inner.mkdir()
+        link = inner / path.name
         link.symlink_to(path.resolve())
         return [Target(link)]
 
