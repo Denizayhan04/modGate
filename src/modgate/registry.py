@@ -86,6 +86,7 @@ class TransitionError(Exception):
 
 class Registry:
     def __init__(self, db_path: Path):
+        self.db_path = Path(db_path)
         self._conn = sqlite3.connect(str(db_path), isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")

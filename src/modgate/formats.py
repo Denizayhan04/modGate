@@ -29,6 +29,8 @@ class Format(str, Enum):
     TF_SAVEDMODEL = "tf_savedmodel"
     PYTHON_SOURCE = "python_source"
     ZIP_OTHER = "zip"
+    GZIP = "gzip"
+    TAR = "tar"
     TEXT = "text"
     UNKNOWN = "unknown"
 
@@ -64,6 +66,8 @@ BASE_RISK = {
     Format.KERAS_V3: Risk.HIGH,        # Lambda layers / safe_mode bypasses
     Format.PYTHON_SOURCE: Risk.HIGH,   # trust_remote_code
     Format.ZIP_OTHER: Risk.UNKNOWN,
+    Format.GZIP: Risk.UNKNOWN,         # compressed: content not inspected (may hide a pickle)
+    Format.TAR: Risk.UNKNOWN,          # archive, incl. legacy torch tar checkpoints
     Format.UNKNOWN: Risk.UNKNOWN,
 }
 
@@ -127,6 +131,8 @@ def _detect_content(path: Path, head: bytes, size: int) -> Detection:
         return Detection(Format.HDF5, BASE_RISK[Format.HDF5])
     if head.startswith(b"PK\x03\x04") or head.startswith(b"PK\x05\x06"):
         return _zip(path)
+    if head.startswith(b"\x1f\x8b"):
+        return Detection(Format.GZIP, BASE_RISK[Format.GZIP], "gzip stream, content not inspected")
 
     st = _safetensors(path, head, size)
     if st is not None:
@@ -134,6 +140,8 @@ def _detect_content(path: Path, head: bytes, size: int) -> Detection:
 
     if len(head) >= 2 and head[0] == 0x80 and 2 <= head[1] <= 5:
         return Detection(Format.PICKLE, Risk.HIGH, f"pickle protocol {head[1]}")
+    if _is_tar(path):  # must precede the extension-based pickle assumption
+        return Detection(Format.TAR, BASE_RISK[Format.TAR], "tar archive, content not inspected")
     if suffix in PICKLE_EXTS:
         # Protocol 0/1 pickles have no magic; be conservative.
         return Detection(Format.PICKLE, Risk.HIGH, "assumed pickle from extension")
@@ -147,6 +155,12 @@ def _detect_content(path: Path, head: bytes, size: int) -> Detection:
         return Detection(Format.TEXT, Risk.LOW)
 
     return Detection(Format.UNKNOWN, Risk.UNKNOWN)
+
+
+def _is_tar(path: Path) -> bool:
+    with path.open("rb") as f:
+        f.seek(257)
+        return f.read(5) == b"ustar"
 
 
 def _safetensors(path: Path, head: bytes, size: int) -> Detection | None:

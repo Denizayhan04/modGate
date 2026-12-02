@@ -1,5 +1,9 @@
+import gzip
+import io
 import struct
+import tarfile
 
+import pytest
 from conftest import make_pickle, make_safetensors, make_torch_zip
 
 from modgate.formats import Format, Risk, detect
@@ -55,3 +59,22 @@ def test_text_and_unknown(tmp_path):
     assert detect(tmp_path / "config.json").format is Format.TEXT
     (tmp_path / "blob.dat").write_bytes(b"\x01\x02\x03\x04" * 8)
     assert detect(tmp_path / "blob.dat").risk is Risk.UNKNOWN
+
+
+@pytest.mark.parametrize("name", ["w.joblib", "w.pkl", "w.pt", "w.bin", "w"])
+def test_gzip_and_tar_are_not_assumed_to_be_pickle(tmp_path, name):
+    gz = tmp_path / name
+    gz.write_bytes(gzip.compress(b"N."))
+    assert (detect(gz).format, detect(gz).risk) == (Format.GZIP, Risk.UNKNOWN)
+    tar = tmp_path / f"t-{name}"
+    with tarfile.open(tar, "w", format=tarfile.USTAR_FORMAT) as tf:
+        info = tarfile.TarInfo("pickle")
+        info.size = 2
+        tf.addfile(info, io.BytesIO(b"N."))
+    assert (detect(tar).format, detect(tar).risk) == (Format.TAR, Risk.UNKNOWN)
+
+
+def test_pickle_with_protocol_header_wins_over_ustar_bytes(tmp_path):
+    p = tmp_path / "w.pkl"
+    p.write_bytes(b"\x80\x02" + b"A" * 255 + b"ustar" + b".")
+    assert detect(p).format is Format.PICKLE

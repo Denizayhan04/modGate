@@ -118,6 +118,17 @@ modgate --store ./modgate-store signals <id> [--json]
 4. `safetensors` ve `text` dosyaları taranmaz (`INFO skipped_safe_format`).
 5. Diğer her dosya için hangi aracın çalışacağını `static/applicability.json` belirler (aşağıda).
 
+### Zaman aşımı, analiz sınırları ve tekilleştirme
+
+- Her tarayıcının varsayılan zaman aşımı **300 s**'dir (ModelShield ile aynı süre); aşılırsa `ERROR`.
+- modelaudit'in "analiz sınırı aşıldı / iç içe analiz tamamlanmadı" bulguları (bir callable adlandırmayanlar),
+  araç `critical` dese de `SUSPICIOUS` / `incomplete_coverage` olarak kaydedilir.
+- Aynı (araç, ciddiyet, kind, dosya, callable) tekrarları tek satırdır; `evidence` içinde `count` ve ilk 5
+  `locations` bulunur. Callable'ı olmayan bulgular yalnız açıklamaları aynıysa birleşir. Tekilleştirme öncesi
+  sinyaller `<store>/raw/<intake_id>/<stage>.jsonl` dosyasındadır (araçların ham rapor dosyaları saklanmaz).
+- `gzip` ve `tar` (257. bayttaki `ustar`) ayrı biçimlerdir (risk `unknown`); uzantıdan pickle varsayımı bunlarda
+  uygulanmaz. Yalnızca modelaudit uygulanabilir; adları normalize edilmez.
+
 ### Uygulanabilirlik ve kapsam kuralları
 
 | Biçim | picklescan | modelscan | fickling | modelaudit |
@@ -126,6 +137,7 @@ modgate --store ./modgate-store signals <id> [--json]
 | pytorch_zip | ✔ | ✔ | ✔ | ✔ |
 | zip | ✔ | ✔ | – | ✔ |
 | numpy | – | – | – | ✔ |
+| gzip, tar | – | – | – | ✔ |
 | gguf (v1 dışı) | – | – | – | ✔ |
 | hdf5, keras_v3, onnx, tf_savedmodel (v1 dışı), python_source | – | – | – | – |
 | unknown | hepsi denenir | | | |
@@ -150,7 +162,7 @@ için dışlandı: modelscan `.npy` (sabitlenen numpy 2.5.5 ile çöküyor) ve m
 `source` araç adı ve sabitlenmiş sürümdür (`picklescan@1.0.5`). Her dosya/araç için `scanned` veya
 `not_scanned` (kapsam ölçümü) ve `evidence["duration_ms"]` yazılır.
 
-`ERROR` üretilen durumlar: araç kurulu değil (venv silinmiş), zaman aşımı (varsayılan 120 s), belgelenmemiş çıkış
+`ERROR` üretilen durumlar: araç kurulu değil (venv silinmiş), zaman aşımı (varsayılan 300 s), belgelenmemiş çıkış
 kodu, boş/ayrıştırılamayan çıktı, bilinen biçimde "desteklemiyorum" yanıtı, aracın kendi hata bildirimi. Ayrıca picklescan çıkış
 koduyla `0` dönse bile "could not parse" uyarısı verirse bu `ERROR` sayılır.
 
@@ -199,6 +211,8 @@ SUSPICIOUS bir sinyal (incomplete_coverage dahil) tek başına kabul gerekçesi 
   bunları `INFO unsupported` olarak raporlayabilir; bu durumda o dosyayı modelscan kapsamamış olur.
 - **modelscan 0.8.8 ve numpy:** sabitlenen numpy 2.5.5 ile `.npy` taraması çöker; `.npy` kapsamı yalnızca
   modelaudit'e dayanır.
+- **Diğer sıkıştırmalar tanınmıyor:** yalnız gzip ve `ustar` tar ayrı biçimdir. zlib, xz, bz2 vb. ile sıkıştırılmış
+  (ör. joblib) dosyalar pickle uzantılıysa hâlâ "uzantıdan pickle" sayılır; `ustar` içermeyen eski (v7) tar da öyle.
 - **Tanınmayan yardımcı dosyalar** (ör. ikili tokenizer dosyaları) `unknown` sayılır ve araçlar ayrıştıramadığı için
   reddedilir.
 - **modelaudit telemetri ve bulut bağımlılıkları:** varsayılan olarak PostHog telemetrisi açıktır (ortam

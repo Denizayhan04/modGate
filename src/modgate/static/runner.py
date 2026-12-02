@@ -115,7 +115,7 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         # Quarantined copy no longer matches the registry: no analyzer may see it.
         out = [Signal("modgate.intake@1", Severity.ERROR, _problem_file(p, known), "verify_failed",
                       {"problem": p}) for p in problems]
-        sigs.record(registry, intake_id, STAGE, out)
+        out = sigs.record(registry, intake_id, STAGE, out)
         audit.append("scan", {"id": intake_id, "ok": False, "stopped": "verify_failed",
                               "problems": problems})
         return ScanResult(intake_id, False, False, out, int((time.monotonic() - t0) * 1000))
@@ -176,7 +176,7 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         "duration_ms": ms, "files": len(files), "normalize": normalize,
         "analyzers": {a.name: a.version() for a in analyzers},
     }))
-    sigs.record(registry, intake_id, STAGE, out)
+    out = sigs.record(registry, intake_id, STAGE, out)
     result = ScanResult(intake_id, True, bool(after), out, ms)
     audit.append("scan", {"id": intake_id, "ok": not after, "post_scan_problems": after,
                           "counts": result.counts(), "normalize": normalize,

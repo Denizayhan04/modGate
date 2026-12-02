@@ -84,8 +84,20 @@ def test_modelaudit_incomplete_coverage_is_its_own_suspicious_kind():
     for case in ("garbage_pickle", "canary_pickle"):
         _, _, sigs = parse("modelaudit", case)
         inc = [s for s in sigs if s.kind == "incomplete_coverage"]
-        assert [s.severity for s in inc] == [Severity.SUSPICIOUS]
+        assert inc and {s.severity for s in inc} == {Severity.SUSPICIOUS}
         assert Severity.ERROR not in sevs(sigs)
+
+
+def test_modelaudit_analysis_limits_are_not_critical():
+    _, _, sigs = parse("modelaudit", "canary_pickle")     # real output has limit findings
+    limits = [s for s in sigs if "limit" in s.evidence.get("message", "")
+              or "did not complete" in s.evidence.get("message", "")]
+    assert limits and all((s.severity, s.kind) == (Severity.SUSPICIOUS, "incomplete_coverage") for s in limits)
+    assert any(s.severity is Severity.CRITICAL and "os.system" in s.evidence["message"] for s in sigs)
+
+
+def test_default_timeout_is_300s():
+    assert {cls().timeout for cls in CLASSES.values()} == {300}
 
 
 @pytest.mark.parametrize("change", [{"has_errors": True}, {}])

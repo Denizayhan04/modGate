@@ -1,6 +1,8 @@
 """Every applicability entry must actually work: the real pinned tool completes on a
 benign sample of that format (source references alone missed a broken one)."""
+import gzip
 import struct
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -33,7 +35,20 @@ def _gguf(p: Path) -> Path:
     return p
 
 
-SAMPLES = {"pickle": ("w.pkl", make_pickle), "pytorch_zip": ("w.pt", make_torch_zip),
+def _gzip(p: Path) -> Path:
+    p.write_bytes(gzip.compress(make_pickle(p.parent / "inner.pkl").read_bytes(), mtime=0))
+    return p
+
+
+def _tar(p: Path) -> Path:
+    inner = make_pickle(p.parent / "inner.pkl")
+    with tarfile.open(p, "w") as tf:
+        tf.add(inner, arcname="pickle")
+    return p
+
+
+SAMPLES = {"gzip": ("w.joblib", _gzip), "tar": ("w.pt", _tar),
+           "pickle": ("w.pkl", make_pickle), "pytorch_zip": ("w.pt", make_torch_zip),
            "numpy": ("a.npy", _npy), "zip": ("a.zip", _zip), "gguf": ("m.gguf", _gguf)}
 PAIRS = sorted((name, fmt) for name, formats in load_table().items() for fmt in formats)
 

@@ -50,7 +50,9 @@
         "pytorch_zip": "modelaudit/scanners/pytorch_zip_scanner.py:544 supported_extensions",
         "numpy": "modelaudit/scanners/numpy_scanner.py:199 supported_extensions (numpy is pinned)",
         "zip": "modelaudit/scanners/zip_scanner.py:144 supported_extensions",
-        "gguf": "modelaudit/scanners/gguf_scanner.py:343 supported_extensions (no extra dependency)"
+        "gguf": "modelaudit/scanners/gguf_scanner.py:343 supported_extensions (no extra dependency)",
+        "gzip": "modelaudit/scanners/compressed_scanner.py:141 supported_extensions; :321 can_handle sniffs the header",
+        "tar": "modelaudit/scanners/tar_scanner.py:389 supported_extensions; :489 can_handle sniffs the header"
       },
       "excluded": {
         "keras_v3": "scanner exists but exits 2 without h5py ('h5py is required for Keras H5 scanning'), observed",

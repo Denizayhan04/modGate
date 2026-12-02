@@ -21,7 +21,7 @@ from pathlib import Path
 
 from ..signals import Severity, Signal
 
-DEFAULT_TIMEOUT_S = 120
+DEFAULT_TIMEOUT_S = 300
 STDERR_TAIL = 2048
 
 def tools_root() -> Path:

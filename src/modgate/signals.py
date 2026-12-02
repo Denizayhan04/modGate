@@ -3,12 +3,20 @@
 Stages emit signals; they never decide. Only ``decide/`` turns signals into a verdict.
 Signals are persisted per (intake, stage). Recording a stage again replaces that
 stage's previous signals, so re-running a stage is idempotent.
+
+Repeated findings are collapsed to one row per (source, severity, kind, file, callable);
+findings that name no callable are only merged when their description is identical. A
+merged row keeps the first occurrence's evidence plus ``count`` and up to
+``MAX_LOCATIONS`` ``locations``. Severity is part of the key so a merge never downgrades.
+The unmerged signals are written to ``<store>/raw/<intake_id>/<stage>.jsonl``.
 """
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 
 from .registry import Registry
 from .util import utcnow_iso
@@ -35,8 +43,80 @@ class Signal:
                 "kind": self.kind, "evidence": self.evidence, "at": self.at}
 
 
-def record(registry: Registry, intake_id: str, stage: str, signals: list[Signal]) -> None:
-    """Replace ``stage``'s signals for ``intake_id`` in one transaction."""
+MAX_LOCATIONS = 5
+# Evidence fields that describe a finding which names no callable.
+_DESCRIPTORS = ("rule_code", "message", "reason", "problem", "problems", "category", "description",
+                "analysis", "format")
+
+
+def _callable_of(evidence: dict) -> str | None:
+    for src in (evidence, evidence.get("details")):
+        if not isinstance(src, dict):
+            continue
+        module, name = src.get("module"), src.get("name") or src.get("operator")
+        if module and name:
+            return f"{module}.{name}"
+        for key in ("import_reference", "associated_global"):
+            if src.get(key):
+                return str(src[key])
+    return None
+
+
+def _key(s: Signal) -> tuple:
+    what = _callable_of(s.evidence)
+    if what is None:
+        what = json.dumps({k: s.evidence.get(k) for k in _DESCRIPTORS}, sort_keys=True, ensure_ascii=False)
+    return (s.source, s.severity, s.kind, s.file, what)
+
+
+def _location_of(evidence: dict) -> str | None:
+    parts = []
+    if evidence.get("member"):
+        parts.append(str(evidence["member"]))
+    details = evidence.get("details") if isinstance(evidence.get("details"), dict) else {}
+    pos = next((details[k] for k in ("opcode_position", "position", "global_position")
+                if details.get(k) is not None), None)
+    if pos is not None:
+        parts.append(f"pos {pos}")
+    elif evidence.get("location"):
+        parts.append(str(evidence["location"]))
+    return " @ ".join(parts) or None
+
+
+def deduplicate(signals: list[Signal]) -> list[Signal]:
+    """Collapse repeats, keeping first-occurrence order."""
+    groups: dict[tuple, list[Signal]] = {}
+    for s in signals:
+        groups.setdefault(_key(s), []).append(s)
+    out = []
+    for group in groups.values():
+        first = group[0]
+        if len(group) == 1:
+            out.append(first)
+            continue
+        locations = list(dict.fromkeys(loc for s in group if (loc := _location_of(s.evidence))))
+        evidence = {**first.evidence, "count": len(group), "locations": locations[:MAX_LOCATIONS]}
+        out.append(Signal(first.source, first.severity, first.file, first.kind, evidence, first.at))
+    return out
+
+
+def raw_path(registry: Registry, intake_id: str, stage: str) -> Path:
+    return registry.db_path.parent / "raw" / intake_id / f"{stage}.jsonl"
+
+
+def _write_raw(path: Path, signals: list[Signal]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8", errors="backslashreplace") as f:
+        for s in signals:
+            f.write(json.dumps(s.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+
+
+def record(registry: Registry, intake_id: str, stage: str, signals: list[Signal]) -> list[Signal]:
+    """Replace ``stage``'s signals for ``intake_id``; returns the rows actually stored."""
+    _write_raw(raw_path(registry, intake_id, stage), signals)
+    signals = deduplicate(signals)
     rows = [
         (intake_id, stage, s.source, s.severity.value, s.file, s.kind,
          json.dumps(s.evidence, sort_keys=True, ensure_ascii=False), s.at)
@@ -49,6 +129,7 @@ def record(registry: Registry, intake_id: str, stage: str, signals: list[Signal]
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             rows,
         )
+    return signals
 
 
 def load(registry: Registry, intake_id: str, stage: str | None = None) -> list[Signal]:

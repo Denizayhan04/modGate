@@ -3,6 +3,7 @@
 <root>/
   registry.db              SQLite registry (intakes, files, status history)
   audit.log                hash-chained JSONL audit log
+  raw/<intake_id>/<stage>.jsonl   signals before deduplication
   quarantine/<intake_id>/
       manifest.json        read-only
       files/...            read-only copy of the submitted model

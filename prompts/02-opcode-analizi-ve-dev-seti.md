@@ -31,6 +31,21 @@ pozitif ve bir negatif test; STACK_GLOBAL ve protokol 0–5 varyantları; torch 
 > unknown olarak sınıflıyor; opcode analizörü pickletools ile bunları da pickle olarak
 > tanıyıp formats.py'ye geri besleyebilir.
 
+### Ek gereksinimler (Aşama 2 denemesinden)
+
+- **Sıkıştırılmış/arşivlenmiş pickle'lar:** gzip, tar ve legacy torch tar içindeki pickle'lar
+  diske açılmadan, bellekte ve boyut sınırıyla açılıp opcode analizinden geçirilir. Sıkıştırma
+  bombasına karşı hem açılmış **toplam boyut** hem **açılma oranı** sınırlanır; sınır aşılırsa
+  `ERROR` (sessizce kesip "temiz" sayma).
+- **`getattr` çözümleme:** `getattr` / `__getattribute__` çağrılarında hedef nesne ve isim opcode
+  akışından çözülür.
+  - Hedef framework izin listesinde (ör. `torch.nn`) **ve** isim de izinliyse sinyal üretilmez.
+  - Hedef `os` / `subprocess` / `builtins` vb. ise `CRITICAL`.
+  - Çözülemiyorsa `SUSPICIOUS`.
+  - Bu kural yukarıdaki tablodaki `getattr_chain` satırının yerini alır.
+- **Değerlendirme:** `data/dev`'deki 5 temiz dosyanın bu kurallarla kaç sinyal ürettiği (dosya
+  başına, ciddiyete göre) ölçülür ve raporlanır.
+
 ## Bölüm B — Geliştirme veri seti
 
 1. `tools/fetch_devset.py`: SafePickle'ın Hugging Face'teki etiketli veri setini

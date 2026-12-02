@@ -15,6 +15,9 @@ Anything else -> ERROR.
 Severity mapping (issue ``severity`` in the JSON report):
     critical                    -> CRITICAL   kind=modelaudit_issue
     warning                     -> SUSPICIOUS kind=modelaudit_issue
+    analysis-limit findings (probe/byte limit exceeded, nested analysis did not complete;
+    no callable named), whatever their level
+                                -> SUSPICIOUS kind=incomplete_coverage
     info / debug                -> not emitted (e.g. S902 notices); counted in evidence
     ``has_errors`` true / exit 2 -> ERROR      kind=scan_error
     ``incomplete_coverage`` true  -> SUSPICIOUS kind=incomplete_coverage
@@ -27,6 +30,7 @@ Unknown severity strings are treated as CRITICAL (never downgraded silently).
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ..signals import Severity, Signal
@@ -37,6 +41,17 @@ _SEVERITY = {
     "warning": Severity.SUSPICIOUS,
 }
 _IGNORED = {"info", "debug"}
+# "I stopped looking" is not "I found something dangerous".
+_LIMIT_MESSAGE = re.compile(
+    r"probe candidate limit exceeded|exceeds deep-scan byte limit|analysis did not complete")
+_CALLABLE_KEYS = ("module", "name", "associated_global", "import_reference", "pattern")
+
+
+def _is_analysis_limit(issue: dict) -> bool:
+    details = issue.get("details") or {}
+    if any(details.get(k) for k in _CALLABLE_KEYS):  # names a callable: a real finding
+        return False
+    return bool(details.get("analysis_incomplete")) or bool(_LIMIT_MESSAGE.search(str(issue.get("message", ""))))
 
 
 class ModelAuditScanner(ExternalScanner):
@@ -68,10 +83,14 @@ class ModelAuditScanner(ExternalScanner):
             if level in _IGNORED:
                 ignored += 1
                 continue
-            sev = _SEVERITY.get(level, Severity.CRITICAL)
-            out.append(self.sig(rel, sev, "modelaudit_issue", run, rule_code=it.get("rule_code"),
+            sev, kind = _SEVERITY.get(level, Severity.CRITICAL), "modelaudit_issue"
+            if _is_analysis_limit(it):
+                sev, kind = Severity.SUSPICIOUS, "incomplete_coverage"
+            pos = re.search(r"\(pos \d+\)|\([^()]*at pos \d+\)", str(it.get("location", "")))
+            out.append(self.sig(rel, sev, kind, run, rule_code=it.get("rule_code"),
                                 message=str(it.get("message", ""))[:500], severity=level,
-                                check_type=it.get("type"), details=it.get("details", {})))
+                                check_type=it.get("type"), details=it.get("details", {}),
+                                **({"location": pos.group(0)[1:-1]} if pos else {})))
         problems = []
         if run.exit_code == 2:
             problems.append("tool_exit_2")
