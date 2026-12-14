@@ -60,6 +60,20 @@
         "onnx": "onnx extra not installed",
         "tf_savedmodel": "tensorflow extra not installed"
       }
+    },
+    "opcode": {
+      "version": "1",
+      "formats": {
+        "pickle": "src/modgate/static/opcode.py _pickle_stream (pickletools.genops)",
+        "pytorch_zip": "src/modgate/static/opcode.py _zip: *.pkl members, in memory",
+        "zip": "src/modgate/static/opcode.py _zip",
+        "gzip": "src/modgate/static/opcode.py _gzip: bounded in-memory decompression",
+        "tar": "src/modgate/static/opcode.py _tar: bounded in-memory reads, nothing is extracted",
+        "numpy": "src/modgate/static/opcode.py _npy: object arrays are a pickle, numeric arrays have none"
+      },
+      "excluded": {
+        "zlib/lzma/bz2/xz streams": "joblib's other compressions are not decoded; reported as unsupported_format (ERROR)"
+      }
     }
   }
 }

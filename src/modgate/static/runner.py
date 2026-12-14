@@ -67,8 +67,9 @@ def default_analyzers() -> list[StaticAnalyzer]:
     from .fickling import FicklingScanner
     from .modelaudit import ModelAuditScanner
     from .modelscan import ModelScanScanner
+    from .opcode import OpcodeAnalyzer
     from .picklescan import PickleScanScanner
-    return [PickleScanScanner(), ModelScanScanner(), FicklingScanner(), ModelAuditScanner()]
+    return [PickleScanScanner(), ModelScanScanner(), FicklingScanner(), ModelAuditScanner(), OpcodeAnalyzer()]
 
 
 def _problem_file(problem: str, known: set[str]) -> str:

@@ -1,0 +1,24 @@
+{
+  "framework": "stdlib",
+  "provenance": {
+    "note": "Plain data types of the standard library, no I/O or process side effects. Doc references were not downloaded; names are checked by tests against the interpreter's own modules."
+  },
+  "exact": {
+    "collections.defaultdict": "Python docs: library/collections.html",
+    "collections.deque": "Python docs: library/collections.html",
+    "copyreg._reconstructor": "CPython Lib/copyreg.py:46 (protocol 0/1 object reconstruction)",
+    "copyreg.__newobj__": "CPython Lib/copyreg.py:103",
+    "copyreg.__newobj_ex__": "CPython Lib/copyreg.py:106",
+    "builtins.frozenset": "Python docs: library/stdtypes.html#frozenset",
+    "builtins.slice": "Python docs: library/functions.html#slice",
+    "builtins.range": "Python docs: library/stdtypes.html#range",
+    "datetime.datetime": "Python docs: library/datetime.html",
+    "datetime.date": "Python docs: library/datetime.html",
+    "datetime.time": "Python docs: library/datetime.html",
+    "datetime.timedelta": "Python docs: library/datetime.html",
+    "datetime.timezone": "Python docs: library/datetime.html",
+    "decimal.Decimal": "Python docs: library/decimal.html",
+    "fractions.Fraction": "Python docs: library/fractions.html"
+  },
+  "prefixes": {}
+}

@@ -1,0 +1,15 @@
+{
+  "framework": "numpy",
+  "provenance": {
+    "note": "What ndarray/dtype/scalar pickles import. Versions of numpy pinned in tools/requirements-modelaudit.txt."
+  },
+  "exact": {
+    "numpy._core.multiarray._reconstruct": "numpy 2.5.5 (tools/venvs/modelaudit) numpy/_core/multiarray.py:24,54; _add_newdocs.py:1977",
+    "numpy._core.multiarray.scalar": "numpy 2.5.5 (tools/venvs/modelaudit) numpy/_core/_add_newdocs.py:1398",
+    "numpy.core.multiarray._reconstruct": "numpy 2.5.5 (tools/venvs/modelaudit) numpy/core/multiarray.py:3-6 (old pickle names kept importable)",
+    "numpy.core.multiarray.scalar": "numpy 2.5.5 (tools/venvs/modelaudit) numpy/core/multiarray.py:3-6",
+    "numpy.ndarray": "numpy docs: ndarray.__reduce__ (reconstructs via _reconstruct)",
+    "numpy.dtype": "numpy docs: numpy.dtype pickles by its own constructor"
+  },
+  "prefixes": {}
+}
