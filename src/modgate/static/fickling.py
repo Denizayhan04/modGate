@@ -20,10 +20,20 @@ Severity mapping (``fickling.analysis.Severity`` -> signal):
     OVERTLY_MALICIOUS                             -> CRITICAL   kind=fickling_finding
     exit 2 / missing or unparsable report         -> ERROR      kind=scan_error
     each analysed pickle                          -> INFO       kind=scanned
+    opcode fickling does not implement            -> INFO       kind=unsupported + not_scanned
+
+Unsupported opcodes (a gap in fickling 0.1.13, paths relative to its installed package):
+``fickling/fickle.py:544`` raises ``NotImplementedError("TODO: Add support for Opcode <name>")``
+for any opcode without an implementing class (e.g. ``BYTEARRAY8``, protocol 5), and
+``fickling/fickle.py:548`` the "Pickle opcode" variant for a class without ``run()``.
+The file does not count as covered by fickling: the runner's coverage rule still needs
+another analyzer to complete, otherwise ``ERROR no_coverage``.
 """
 from __future__ import annotations
 
 import json
+import pickletools
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -32,6 +42,10 @@ from ..signals import Severity, Signal
 from .external import ExternalScanner, RunResult, ScanFailure, Target, tail
 
 MAX_MEMBER_BYTES = 2 * 1024**3
+
+# Only the exception line that ends the traceback counts, and only for a real opcode name.
+_UNSUPPORTED = re.compile(r"NotImplementedError: TODO: Add support for (?:Pickle )?[Oo]pcode (\w+)")
+_OPCODE_NAMES = frozenset(op.name for op in pickletools.opcodes)
 
 _SEVERITY = {
     "LIKELY_SAFE": None,
@@ -73,6 +87,11 @@ class FicklingScanner(ExternalScanner):
         return targets
 
     def parse(self, run: RunResult, rel: str) -> list[Signal]:
+        lines = run.stderr.strip().splitlines()
+        m = _UNSUPPORTED.fullmatch(lines[-1].strip()) if lines and not run.report else None
+        if m and m[1] in _OPCODE_NAMES and run.exit_code in (1, 2):
+            return [self.sig(rel, Severity.INFO, "unsupported", run, opcode=m[1], exit_code=run.exit_code),
+                    self.coverage(rel, run, False)]
         if run.exit_code not in (0, 1, 2):
             raise ScanFailure("unexpected_exit_code")
         if run.exit_code == 2:

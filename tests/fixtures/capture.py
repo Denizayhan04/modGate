@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
 from conftest import make_pickle, make_safetensors  # noqa: E402
-from samplegen import write_canary_pickle, write_canary_torch_zip  # noqa: E402
+from samplegen import bytearray_pickle, write_canary_pickle, write_canary_torch_zip  # noqa: E402
 
 from modgate.static import external  # noqa: E402
 from modgate.static.fickling import FicklingScanner  # noqa: E402
@@ -37,6 +37,7 @@ def samples(d: Path) -> list[tuple[str, Path, str]]:
     write_canary_torch_zip(d / "canary.pt")
     make_pickle(d / "benign.pkl")
     make_safetensors(d / "ok.safetensors")
+    (d / "bytearray.pkl").write_bytes(bytearray_pickle())
     (d / "garbage.pkl").write_bytes(b"\xff\xfe this is not a pickle")
     return [
         ("canary_pickle", d / "canary.pkl", "pickle"),
@@ -44,6 +45,7 @@ def samples(d: Path) -> list[tuple[str, Path, str]]:
         ("canary_torch_zip", d / "canary.pt", "pytorch_zip"),
         ("benign_pickle", d / "benign.pkl", "pickle"),
         ("garbage_pickle", d / "garbage.pkl", "pickle"),
+        ("unsupported_opcode", d / "bytearray.pkl", "pickle"),
         ("safetensors", d / "ok.safetensors", "safetensors"),
     ]
 
@@ -82,8 +84,9 @@ def main() -> int:
                     body = [f"=== stdout ===\n{run.stdout}", f"=== stderr ===\n{run.stderr}"]
                     if run.report is not None:
                         body.append(f"=== report ===\n{run.report}")
-                    (outdir / f"{name}.txt").write_text("\n".join(header) + "\n" + "\n".join(body),
-                                                        encoding="utf-8")
+                    text = "\n".join(header) + "\n" + "\n".join(body)
+                    text = text.replace(str(HERE.parents[1]), "<repo>")      # no local paths in fixtures
+                    (outdir / f"{name}.txt").write_text(text, encoding="utf-8")
                     print(f"{scanner.name}/{name}: exit={run.exit_code}")
     return 0
 

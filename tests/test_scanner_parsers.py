@@ -193,3 +193,21 @@ def test_scanner_runs_with_telemetry_disabled_and_scrubbed_env(tmp_path):
     assert "HOME" in env and env["HOME"] == str(tmp_path)
     assert set(env) == {"PATH", "HOME", "LANG", "PYTHONIOENCODING", "PROMPTFOO_DISABLE_TELEMETRY",
                         "NO_ANALYTICS", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "NO_COLOR", "TERM"}
+
+
+def test_fickling_unsupported_opcode_is_a_gap_not_an_error():
+    _, _, sigs = parse("fickling", "unsupported_opcode")
+    assert sevs(sigs) == {Severity.INFO}
+    assert [s.kind for s in sigs] == ["unsupported", "not_scanned"]
+    assert sigs[0].evidence["opcode"] == "BYTEARRAY8"
+
+
+@pytest.mark.parametrize("stderr", [
+    "Traceback (most recent call last):\nValueError: boom",
+    "NotImplementedError: TODO: Add support for Opcode NOT_AN_OPCODE",
+    "NotImplementedError: TODO: Add support for Opcode BYTEARRAY8\nKilled",
+], ids=["other_crash", "unknown_name", "not_the_last_line"])
+def test_fickling_other_crashes_stay_errors(stderr):
+    run = RunResult(exit_code=1, stdout="", stderr=stderr, report=None, target="m.pkl")
+    with pytest.raises(ScanFailure):
+        FicklingScanner().parse(run, "m.pkl")

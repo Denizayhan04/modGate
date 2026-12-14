@@ -165,3 +165,12 @@ def test_table_sources_point_to_existing_lines():
         for source in entry["formats"].values():
             for rel, line in re.findall(r"\b((?!src/)\w+/[\w/]+\.py):(\d+)", source):
                 assert int(line) <= len((site / rel).read_text(encoding="utf-8").splitlines()), source
+
+
+@pytest.mark.parametrize("others,error", [(True, set()), (False, {"no_coverage"})], ids=["covered", "alone"])
+def test_fickling_gap_leaves_the_coverage_rule_in_place(gate, tmp_path, others, error):
+    analyzers = [replay(FicklingScanner, "unsupported_opcode")]
+    if others:
+        analyzers.append(replay(PickleScanScanner, "benign_pickle"))
+    _, sigs = _run(gate, tmp_path, "m.pkl", make_pickle, analyzers)
+    assert {s.kind for s in sigs if s.severity is Severity.ERROR} == error

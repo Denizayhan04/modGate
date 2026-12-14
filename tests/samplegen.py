@@ -97,6 +97,11 @@ def partial_with_state(module: str, name: str, new_module: str, new_name: str) -
             f"(c{new_module}\n{new_name}\n)NNtb.".encode())
 
 
+def bytearray_pickle() -> bytes:
+    """Protocol 5 with BYTEARRAY8, which fickling 0.1.13 does not implement."""
+    return pickle.dumps({"w": bytearray(b"MODGATE_CANARY")}, protocol=5)
+
+
 def pickle_of_bytes(payload: bytes, protocol: int = 4) -> bytes:
     return pickle.dumps(payload, protocol=protocol)       # dumping is not loading
 
