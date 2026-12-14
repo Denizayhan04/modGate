@@ -20,7 +20,7 @@ modgate = "modgate.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-modgate = ["static/*.json"]
+modgate = ["static/*.json", "static/allowlists/*.json", "decide/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

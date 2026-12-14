@@ -1,0 +1,26 @@
+{
+  "version": "1-dev",
+  "frozen": false,
+  "mode": "full",
+  "static_only_needs_dynamic": "REJECT",
+  "dynamic_stage": "sandbox",
+  "dynamic_suspicious": "REJECT",
+  "required_analyzers": ["picklescan", "modelscan", "fickling", "modelaudit", "opcode"],
+  "require_authority_coverage": "opcode",
+  "sources": {
+    "opcode":         {"critical_rejects": ["dangerous_import"]},
+    "sandbox":        {"critical_rejects": "*"},
+    "picklescan":     {"critical_rejects": []},
+    "modelscan":      {"critical_rejects": []},
+    "fickling":       {"critical_rejects": []},
+    "modelaudit":     {"critical_rejects": []},
+    "modgate.static": {"critical_rejects": []},
+    "modgate.intake": {"critical_rejects": []}
+  },
+  "verdicts": {
+    "REJECT": "The intake is refused. Any ERROR from any source leads here.",
+    "NEEDS_DYNAMIC": "No verdict yet: the file needs dynamic analysis. The intake stays in SCANNING.",
+    "CONVERT_ONLY": "Only a safetensors conversion may be released, never the original. The conversion runs inside gVisor with torch.load(weights_only=True). A model that cannot be loaded with weights_only is REJECTED in v1.",
+    "ACCEPT": "The files are data-only (safetensors/text) and may be released as they are."
+  }
+}

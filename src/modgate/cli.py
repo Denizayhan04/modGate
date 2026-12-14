@@ -1,6 +1,7 @@
 """ModGate command line.
 
-Exit codes: 0 ok, 1 error, 3 rejected at intake, 4 verification failed.
+Exit codes: 0 ok, 1 error, 3 rejected (at intake or by `decide`), 4 verification failed,
+5 `decide` needs dynamic analysis (not releasable yet).
 `scan` exits 4 when the quarantined copy fails verification, either before scanning
 (scan stopped) or after it (changed during the scan).
 """
@@ -13,13 +14,14 @@ import os
 import sys
 
 from .audit import AuditLog
+from .decide import DecisionStateError, PolicyError, Verdict, decide
 from .intake import IntakeError, intake, verify
 from .registry import Registry, Status, TransitionError
 from .signals import Severity, load_with_stage
 from .static.runner import ScanStateError, scan
 from .store import Store
 
-EXIT_OK, EXIT_ERR, EXIT_REJECTED, EXIT_VERIFY = 0, 1, 3, 4
+EXIT_OK, EXIT_ERR, EXIT_REJECTED, EXIT_VERIFY, EXIT_NEEDS_DYNAMIC = 0, 1, 3, 4, 5
 
 
 def _human(n: int) -> str:
@@ -155,6 +157,24 @@ def cmd_signals(args) -> int:
     return EXIT_OK
 
 
+def cmd_decide(args) -> int:
+    store, reg, audit = _open(args.store)
+    try:
+        d = decide(store, reg, audit, args.id)
+    except (DecisionStateError, PolicyError, IntakeError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    if args.json:
+        print(json.dumps(d.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        print(f"{args.id}: {d.verdict.value}  (mode {d.mode}, policy {d.policy_version} {d.policy_sha256[:12]})")
+        for reason in d.reasons:
+            print(f"  {reason}")
+        for f in d.files:
+            print(f"  [{f.verdict.value:>13}] {f.path}  {'; '.join(f.reasons)[:200]}")
+    return {Verdict.REJECT: EXIT_REJECTED, Verdict.NEEDS_DYNAMIC: EXIT_NEEDS_DYNAMIC}.get(d.verdict, EXIT_OK)
+
+
 def cmd_audit_verify(args) -> int:
     store = Store(args.store)
     problems = AuditLog(store.audit).verify()
@@ -217,6 +237,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("id")
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_signals)
+
+    s = sub.add_parser("decide", help="turn the signals of a scanned intake into a verdict")
+    s.add_argument("id")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_decide)
 
     s = sub.add_parser("audit-verify", help="check the audit log hash chain")
     s.set_defaults(func=cmd_audit_verify)

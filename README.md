@@ -6,7 +6,7 @@ Kapalı ağa alınacak bir model (tek dosya ya da Hugging Face tarzı dizin) bu 
 2. **Karantinaya kopyalanır ve aynı anda hash'lenir.** SHA-256, diske yazılan baytların kendisinden hesaplanır. Bu yüzden hash, kaynağın bir an önceki hâlini değil saklanan kopyayı tarif eder (TOCTOU'ya karşı). Kaynak `O_NOFOLLOW` ile açılır.
 3. **Formatı içerikten tespit edilir.** Uzantıya bakılmaz, magic byte'lara bakılır. **Hiçbir şey deserialize edilmez.** Tespit karantinadaki kopya üzerinde yapılır.
 4. **Manifest ve manifest özeti çıkarılır.** Özet, tüm dosyaların (yol, boyut, sha256) üçlüsünden hesaplanır.
-5. **Bilinen-kötü kontrolü yapılır.** Daha önce `REJECTED` olmuş bir dosyayla aynı hash'e sahip dosya varsa giriş otomatik reddedilir. Dosya yeniden adlandırılmış olsa da yakalanır.
+5. **Bilinen-kötü kontrolü yapılır.** Engellenmiş (bkz. "Karar aşaması") bir dosyayla aynı hash'e sahip dosya varsa giriş otomatik reddedilir. Dosya yeniden adlandırılmış olsa da yakalanır.
 6. **Tek bir DB transaction'ı içinde** kayıt yapılır, staging → karantina taşıması atomik `rename` ile yapılır ve kopya salt okunur hâle getirilir.
 7. **Hash zincirli audit log'a** bir kayıt düşülür.
 
@@ -198,9 +198,7 @@ modelaudit bulguları sinyal olmaz, sayısı `evidence["ignored_info"]` içinde 
 ### modelaudit `incomplete_coverage` (decide/ için açık soru)
 
 modelaudit analizi tamamlayamadığını bildirirse `SUSPICIOUS` / `kind="incomplete_coverage"` sinyali yazılır
-(`has_errors` ve çıkış kodu `2` ise `ERROR` kalır). **Açık soru:** `decide/` kısmi analizi nasıl ele almalı?
-Doğrudan REJECT mi, yalnızca CONVERT_ONLY mi, yoksa diğer tarayıcıların kapsamına mı bakmalı? CLAUDE.md'deki
-fail-closed kuralıyla birlikte, karar kuralları dondurulmadan önce yanıtlanmalıdır.
+(`has_errors` ve çıkış kodu `2` ise `ERROR` kalır). `decide/` bunu diğer `SUSPICIOUS` sinyaller gibi ele alır (bkz. "Karar aşaması").
 
 **`decide/` için bağlayıcı ilke:** Bir dosya için herhangi bir analizör ERROR verdiyse karar REJECT'tir.
 SUSPICIOUS bir sinyal (incomplete_coverage dahil) tek başına kabul gerekçesi olamaz.
@@ -245,6 +243,51 @@ Bu biçimler "temiz" sayılmaz: v1 kapsamı dışıdır (`out_of_scope_format`) 
 `tests/fixtures/<araç>/` altındaki dosyalar `tests/fixtures/capture.py` ile araçların **sentetik canary örnekleri
 üzerindeki gerçek çıktılarından** üretilir; her dosyanın başlığında araç sürümü ve çıkış kodu yazar.
 Elle yazılmış çıktı yoktur. Araç sürümü değiştirilirse `python tests/fixtures/capture.py` ile yeniden üretin.
+
+## Karar aşaması (`decide/`)
+
+Kararı yalnızca bu aşama verir. Kurallar `src/modgate/decide/policy.json` dosyasındadır; dosyanın SHA-256'sı
+her kararla birlikte kaydedilir. Kurallar **henüz dondurulmadı** (`"frozen": false`).
+
+```bash
+modgate --store ./modgate-store scan <id>
+modgate --store ./modgate-store decide <id> [--json]
+```
+
+Dosya başına ilk uyan kural geçerlidir; intake'in kararı en ağır dosya kararıdır.
+
+| Durum | Karar |
+|---|---|
+| Herhangi bir kaynaktan `ERROR` | `REJECT` |
+| `REJECT` yetkisi olan kaynaktan `CRITICAL` | `REJECT`, dosya hash'i engellenir |
+| Politikada tanımlı olmayan kaynaktan `CRITICAL` | `REJECT` |
+| `verify` başarısız, tarama tamamlanmamış, beklenen analizör yok ya da dosyayı `opcode` analiz etmemiş | `REJECT` |
+| safetensors/metin, anomali yok | `ACCEPT` |
+| Anomalili safetensors (sonda fazla bayt, bozuk offset, yanlış uzantı) | `REJECT` |
+| Diğer her biçim, dinamik sinyal yok | `NEEDS_DYNAMIC` (intake `SCANNING`'de kalır, çıkış kodu 5) |
+| Dinamik analiz temiz | `CONVERT_ONLY` |
+| Dinamikte `CRITICAL`, `SUSPICIOUS`, `ERROR` ya da analiz yarım | `REJECT` |
+
+**Kaynak yetkisi.** `REJECT` yetkisi yalnızca `opcode` (çözülmüş `dangerous_import`) ve ileride `sandbox`
+kaynağındadır. picklescan, modelscan, fickling ve modelaudit'in `CRITICAL` sinyali karar için `SUSPICIOUS`
+sayılır; kayıtlı sinyal değişmez. `ERROR` her kaynaktan `REJECT`'tir.
+
+**`CONVERT_ONLY`.** Özgün dosya yayınlanmaz, yalnızca safetensors'a dönüştürülmüş hâli yayınlanabilir.
+Dönüştürme gVisor içinde `torch.load(weights_only=True)` ile yapılacaktır. `weights_only` ile yüklenemeyen
+model v1'de `REJECT` olur. (Dönüştürme aşaması henüz yazılmadı.)
+
+**Mod (ablasyon).** `"mode": "static_only"` seçilirse dinamik sinyaller yok sayılır ve `NEEDS_DYNAMIC` yerine
+`static_only_needs_dynamic` (`REJECT` ya da `CONVERT_ONLY`) uygulanır. Benchmark ikisini de raporlayacak.
+
+**Dinamik aşamanın sözleşmesi.** Sinyaller `stage="sandbox"` altında, `sandbox@<sürüm>` kaynağıyla yazılır:
+incelenen her dosya için `INFO observed`, aşama sonunda `INFO stage_complete`.
+
+**Bilinen-kötü hash.** `decide` yalnızca `REJECT` yetkisi olan kaynaktan `CRITICAL` almış dosyaları
+`blocked_files` tablosuna yazar; hata veya zaman aşımı yüzünden reddedilen dosyalar ve aynı paketteki diğer
+dosyalar engellenmez. Elle `modgate reject` ise paketin bütün dosyalarını engeller.
+
+**Bilinen sınırlama.** Protokol 0/1 bir pickle metin uzantısıyla (`.json`, `.txt`) gelirse `text` sayılır,
+taranmaz ve `ACCEPT` alır.
 
 ## Üretim için notlar (rapora da girebilir)
 

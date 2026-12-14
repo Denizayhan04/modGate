@@ -1,6 +1,7 @@
 """SQLite registry: one row per intake, one row per file, full status history."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from enum import Enum
@@ -77,6 +78,23 @@ CREATE TABLE IF NOT EXISTS signals (
     at        TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_signals_intake_stage ON signals(intake_id, stage);
+
+CREATE TABLE IF NOT EXISTS decisions (
+    intake_id     TEXT PRIMARY KEY REFERENCES intakes(id),
+    verdict       TEXT NOT NULL,
+    policy_sha256 TEXT NOT NULL,
+    detail        TEXT NOT NULL,
+    at            TEXT NOT NULL
+);
+
+-- Known-bad files: a new intake containing one of these hashes is rejected.
+CREATE TABLE IF NOT EXISTS blocked_files (
+    sha256    TEXT NOT NULL,
+    intake_id TEXT NOT NULL REFERENCES intakes(id),
+    path      TEXT NOT NULL,
+    PRIMARY KEY (intake_id, path)
+);
+CREATE INDEX IF NOT EXISTS idx_blocked_sha ON blocked_files(sha256);
 """
 
 
@@ -91,7 +109,13 @@ class Registry:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._conn.execute("PRAGMA journal_mode = WAL")
+        had_blocklist = self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'blocked_files'").fetchone()
         self._conn.executescript(SCHEMA)
+        if not had_blocklist:  # older store: keep blocking everything it had rejected
+            self._conn.execute(
+                "INSERT OR IGNORE INTO blocked_files SELECT f.sha256, f.intake_id, f.path FROM files f"
+                " JOIN intakes i ON i.id = f.intake_id WHERE i.status = 'REJECTED'")
 
     def close(self):
         self._conn.close()
@@ -128,7 +152,10 @@ class Registry:
             (row["id"], row["received_at"], row["status"], actor, reason),
         )
 
-    def set_status(self, intake_id: str, new: Status, actor: str, reason: str | None = None) -> Status:
+    def set_status(self, intake_id: str, new: Status, actor: str, reason: str | None = None,
+                   block: list[str] | None = None) -> Status:
+        """``block`` only matters for REJECTED: the file paths whose hashes become known-bad.
+        ``None`` (manual rejection) blocks every file of the intake."""
         with self.transaction() as c:
             r = c.execute("SELECT status FROM intakes WHERE id = ?", (intake_id,)).fetchone()
             if r is None:
@@ -141,7 +168,19 @@ class Registry:
                 "INSERT INTO status_history VALUES (?, ?, ?, ?, ?, ?)",
                 (intake_id, utcnow_iso(), old.value, new.value, actor, reason),
             )
+            if new is Status.REJECTED:
+                for f in c.execute("SELECT sha256, path FROM files WHERE intake_id = ?", (intake_id,)).fetchall():
+                    if block is None or f["path"] in block:
+                        c.execute("INSERT OR IGNORE INTO blocked_files VALUES (?, ?, ?)",
+                                  (f["sha256"], intake_id, f["path"]))
         return old
+
+    def record_decision(self, intake_id: str, verdict: str, policy_sha256: str, detail: dict):
+        """One row per intake (the latest decision); earlier ones remain in the audit log."""
+        with self.transaction() as c:
+            c.execute("INSERT OR REPLACE INTO decisions VALUES (?, ?, ?, ?, ?)",
+                      (intake_id, verdict, policy_sha256, json.dumps(detail, sort_keys=True, ensure_ascii=False),
+                       utcnow_iso()))
 
     # --- reads --------------------------------------------------------------
 
@@ -173,13 +212,12 @@ class Registry:
         return [dict(r) for r in rows]
 
     def rejected_matches(self, shas: list[str]) -> list[dict]:
-        """Files of previously REJECTED intakes that share a sha256 with `shas`."""
+        """Known-bad files (``blocked_files``) that share a sha256 with `shas`."""
         if not shas:
             return []
         marks = ",".join("?" * len(set(shas)))
         rows = self._conn.execute(
-            f"SELECT f.sha256, f.intake_id, f.path FROM files f JOIN intakes i ON i.id = f.intake_id"
-            f" WHERE i.status = 'REJECTED' AND f.sha256 IN ({marks})",
+            f"SELECT sha256, intake_id, path FROM blocked_files WHERE sha256 IN ({marks})",
             list(set(shas)),
         )
         return [dict(r) for r in rows]
