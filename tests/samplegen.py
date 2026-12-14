@@ -68,6 +68,35 @@ def getattr_of_call_result() -> bytes:
     return (proto(2) + b"c__builtin__\ngetattr\n(cbuiltins\nobject\n)RS'x'\ntR.")
 
 
+def partial_call(module: str, name: str, *args: str) -> bytes:
+    """functools.partial(module.name, *args): builds the wrapper object, calls nothing."""
+    bound = "".join(f"S'{a}'\n" for a in args)
+    return proto(2) + f"cfunctools\npartial\n(c{module}\n{name}\n{bound}tR.".encode()
+
+
+def partial_of_getattr(module: str, name: str, attr: str) -> bytes:
+    """partial(getattr, module.name, attr)"""
+    return (proto(2) + f"cfunctools\npartial\n(c__builtin__\ngetattr\nc{module}\n{name}\nS'{attr}'\ntR."
+            .encode())
+
+
+def partial_getattr_then_call(module: str, name: str, attr: str) -> bytes:
+    """partial(getattr, module.name)(attr): the name arrives only at the second call."""
+    return (proto(2) + f"cfunctools\npartial\n(c__builtin__\ngetattr\nc{module}\n{name}\ntR(S'{attr}'\ntR."
+            .encode())
+
+
+def partial_of_call_result() -> bytes:
+    """partial(<result of a call>): the wrapped callable cannot be resolved."""
+    return proto(2) + b"cfunctools\npartial\n(cbuiltins\nobject\n)RtR."
+
+
+def partial_with_state(module: str, name: str, new_module: str, new_name: str) -> bytes:
+    """partial(module.name), then BUILD replaces the wrapped callable (as partial.__setstate__ does)."""
+    return (proto(2) + f"cfunctools\npartial\n(c{module}\n{name}\ntR"
+            f"(c{new_module}\n{new_name}\n)NNtb.".encode())
+
+
 def pickle_of_bytes(payload: bytes, protocol: int = 4) -> bytes:
     return pickle.dumps(payload, protocol=protocol)       # dumping is not loading
 

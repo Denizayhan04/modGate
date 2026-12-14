@@ -204,3 +204,53 @@ def test_no_allowlisted_name_is_caught_by_the_deny_list():
     allow = load_allowlist()
     assert not [n for n in allow.exact if is_denied_path(n)]
     assert not [p for p in allow.prefixes if is_denied_path(p.rstrip("."))]
+
+
+ALLOW_DEMO = AllowList(frozenset({"demo.fn", "demo.obj", "demo.obj.ok"}), (), "test")
+
+
+def test_partial_of_a_dangerous_callable_is_critical(tmp_path):
+    sigs = run(tmp_path, sg.partial_call("os", "system", "echo MODGATE_CANARY"))
+    assert {s.severity for s in of_kind(sigs, "dangerous_import")} == {Severity.CRITICAL}
+    assert "partial" in {s.evidence.get("via") for s in of_kind(sigs, "dangerous_import")}
+
+
+def test_partial_of_an_allowlisted_callable_is_silent(tmp_path):
+    assert findings(run(tmp_path, sg.partial_call("demo", "fn", "x"), allow=ALLOW_DEMO)) == []
+
+
+def test_partial_of_an_unknown_callable_is_suspicious(tmp_path):
+    sigs = run(tmp_path, sg.partial_call("demo", "other"))
+    assert "target_not_allowlisted" in reasons(sigs, "partial_chain")
+    assert {s.severity for s in findings(sigs)} == {Severity.SUSPICIOUS}
+
+
+def test_partial_of_an_unresolvable_callable_is_suspicious(tmp_path):
+    sigs = run(tmp_path, sg.partial_of_call_result())
+    assert "target_unresolved" in reasons(sigs, "partial_chain")
+    assert not of_kind(sigs, "dangerous_import")
+
+
+@pytest.mark.parametrize("build", [sg.partial_of_getattr, sg.partial_getattr_then_call])
+def test_partial_wrapping_getattr_is_resolved(tmp_path, build):
+    bad = run(tmp_path, build("posixpath", "os", "system"))
+    assert [s.evidence["via"] for s in of_kind(bad, "dangerous_import")] == ["getattr"]
+    assert findings(run(tmp_path, build("demo", "obj", "ok"), allow=ALLOW_DEMO)) == []
+
+
+def test_partial_state_cannot_hide_a_getattr(tmp_path):
+    allow = AllowList(frozenset({"demo.fn"}), (), "test")
+    sigs = run(tmp_path, sg.partial_with_state("demo", "fn", "__builtin__", "getattr"), allow=allow)
+    assert "referenced_not_called" in reasons(sigs, "getattr_chain")
+
+
+def test_partial_referenced_but_never_called_is_suspicious(tmp_path):
+    sigs = run(tmp_path, sg.proto(2) + b"cfunctools\npartial\n.")
+    assert "referenced_not_called" in reasons(sigs, "getattr_chain")
+
+
+@pytest.mark.parametrize("name", ["_make_function", "_builtin_type"])
+def test_cloudpickle_function_builders_stay_critical(tmp_path, name):
+    (hit,) = of_kind(run(tmp_path, sg.global_call("cloudpickle.cloudpickle", name, protocol=2)),
+                     "dangerous_import")
+    assert hit.severity is Severity.CRITICAL

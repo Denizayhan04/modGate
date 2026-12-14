@@ -14,6 +14,9 @@ Signals (all carry ``location`` = opcode offset, and ``member`` inside container
     getattr_chain      SUSPICIOUS  getattr / object.__getattribute__ whose target or name cannot be
                                    resolved or is not allowlisted; resolved + allowlisted = no signal;
                                    target on the deny list = dangerous_import
+    partial_chain      SUSPICIOUS  functools.partial whose wrapped callable cannot be resolved or is not
+                                   allowlisted; resolved + allowlisted = no signal; wrapped callable on
+                                   the deny list = dangerous_import
     multiple_stop      SUSPICIOUS  more than one pickle in a stream or data after STOP (the legacy
                                    torch stream, which starts with its magic number, is exempt)
     nested_payload     SUSPICIOUS  a bytes/str constant that is a pickle, zip or gzip (also base64);
@@ -52,6 +55,9 @@ NAME = "opcode"
 VERSION = "1"
 
 GETATTR_FUNCS = frozenset({"builtins.getattr", "builtins.object.__getattribute__"})
+PARTIAL_FUNCS = frozenset({"functools.partial", "_functools.partial"})
+# Wrappers are judged by what they are applied to (at the call), not at the import.
+WRAPPERS = GETATTR_FUNCS | PARTIAL_FUNCS
 LEGACY_TORCH_MAGIC = 0x1950A86A20F9469CFC6C   # first pickle of the legacy (pre-zip) torch format
 
 _MARK = object()
@@ -83,6 +89,18 @@ class _Fail(Exception):
     def __init__(self, kind: str, reason: str, **evidence):
         super().__init__(reason)
         self.kind, self.reason, self.evidence = kind, reason, evidence
+
+
+class _Partial:
+    """A functools.partial object on the abstract stack (mutable: BUILD can replace its parts)."""
+
+    def __init__(self, target, bound: tuple):
+        self.target, self.bound = target, bound
+
+
+def _items(value) -> tuple | None:
+    """The elements of a tuple value, or None if it is not a known tuple."""
+    return value[1] if isinstance(value, tuple) and value[0] == "t" else None
 
 
 class _Ctx:
@@ -371,6 +389,20 @@ class OpcodeAnalyzer:
                                 opcode=name, location=f"pos {pos}")
                         val = None
                     stack.append(val)
+                elif name == "BUILD":
+                    obj, state = pop(2)
+                    if isinstance(obj, _Partial):   # state: (func, args, kwargs, namespace)
+                        parts = _items(state)
+                        bound = _items(parts[1]) if parts and len(parts) == 4 else None
+                        if bound is None:
+                            ctx.add(Severity.SUSPICIOUS, "partial_chain", member, reason="state_unresolved",
+                                    location=f"pos {pos}")
+                        else:
+                            calls += self._judge(parts[0], bound, pos, member, ctx)
+                            obj.target, obj.bound = parts[0], bound
+                        stack.append(obj)
+                    else:
+                        stack.append(None)
                 elif name in ("EXT1", "EXT2", "EXT4"):
                     ctx.add(Severity.SUSPICIOUS, "unknown_import", member, reason="extension_registry",
                             opcode=name, code=arg, location=f"pos {pos}")
@@ -384,10 +416,8 @@ class OpcodeAnalyzer:
                         self._import(module, attr, pos, name, member, ctx)
                     elif name == "REDUCE":
                         fn, args = result
-                        res = None
-                        if isinstance(fn, tuple) and fn[0] == "g" and fn[1] in GETATTR_FUNCS:
-                            calls += 1
-                            res = self._getattr(args, pos, member, ctx)
+                        res, used = self._call(fn, args, pos, member, ctx)
+                        calls += used
                         stack.append(res)
                         continue
                     stack.extend(result)
@@ -429,7 +459,7 @@ class OpcodeAnalyzer:
         module, attr = normalize(module, attr)
         full = f"{module}.{attr}"
         ctx.globals += 1
-        if full in GETATTR_FUNCS:
+        if full in WRAPPERS:
             return ("g", full), 1
         ev = {"module": module, "name": attr, "opcode": opname, "location": f"pos {pos}"}
         if is_denied(module, attr):
@@ -437,6 +467,51 @@ class OpcodeAnalyzer:
         elif not ctx.allow.allows(full):
             ctx.add(Severity.SUSPICIOUS, "unknown_import", member, **ev)
         return ("g", full), 0
+
+    def _call(self, fn, args, pos: int, member, ctx: _Ctx):
+        """REDUCE: what the call returns, and how many wrapper references it consumed."""
+        if isinstance(fn, _Partial):
+            rest = _items(args)
+            merged = None if rest is None else ("t", fn.bound + rest)
+            return self._call(fn.target, merged, pos, member, ctx)
+        if not (isinstance(fn, tuple) and fn[0] == "g" and fn[1] in WRAPPERS):
+            return None, 0
+        if fn[1] in GETATTR_FUNCS:
+            return self._getattr(args, pos, member, ctx), 1
+        items = _items(args)
+        if not items:
+            ctx.add(Severity.SUSPICIOUS, "partial_chain", member, reason="arguments_unresolved",
+                    location=f"pos {pos}")
+            return None, 1
+        return _Partial(items[0], items[1:]), 1 + self._judge(items[0], items[1:], pos, member, ctx)
+
+    def _judge(self, target, bound: tuple, pos: int, member, ctx: _Ctx) -> int:
+        """Judge the callable a partial wraps; returns how many wrapper references it consumed."""
+        loc = f"pos {pos}"
+        if isinstance(target, _Partial):
+            return self._judge(target.target, target.bound + bound, pos, member, ctx)
+        if not (isinstance(target, tuple) and target[0] == "g"):
+            ctx.add(Severity.SUSPICIOUS, "partial_chain", member, reason="target_unresolved", location=loc)
+            return 0
+        full = target[1]
+        if full in GETATTR_FUNCS:
+            if len(bound) < 2:      # judged when the partial is called; never called = referenced_not_called
+                return 0
+            self._getattr(("t", bound[:2]), pos, member, ctx)       # partial(getattr, obj, "name")
+            return 1
+        if full in PARTIAL_FUNCS:
+            if bound:
+                return 1 + self._judge(bound[0], bound[1:], pos, member, ctx)
+            ctx.add(Severity.SUSPICIOUS, "partial_chain", member, reason="target_unresolved", location=loc)
+            return 1
+        if is_denied_path(full):
+            module, _, attr = full.rpartition(".")
+            ctx.add(Severity.CRITICAL, "dangerous_import", member, module=module, name=attr,
+                    via="partial", location=loc)
+        elif not ctx.allow.allows(full):
+            ctx.add(Severity.SUSPICIOUS, "partial_chain", member, reason="target_not_allowlisted",
+                    target=full, location=loc)
+        return 0
 
     def _getattr(self, args, pos: int, member, ctx: _Ctx):
         loc = f"pos {pos}"

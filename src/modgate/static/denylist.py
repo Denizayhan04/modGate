@@ -5,7 +5,8 @@ packages (``tools/venvs/<tool>/lib/python3.12/site-packages/``) or the prompt-02
 ``"*"`` means every name of the module and of its submodules; a set lists names (a dotted
 name such as ``InteractiveInterpreter.runcode`` also matches below it).
 
-``getattr`` itself is not listed: its *arguments* decide (``opcode.py`` resolves them).
+``getattr`` and ``functools.partial`` are not listed: what they are applied to decides
+(``opcode.py`` resolves it).
 Names are matched after ``normalize()``, i.e. Python 2 names are mapped to Python 3 ones
 with the standard library's ``_compat_pickle`` tables.
 """
@@ -59,7 +60,6 @@ _RAW: dict[str, tuple[object, str]] = {
     "_pyrepl": (ALL, f"{PS}"),
     "builtins": (frozenset({"eval", "exec", "compile", "__import__", "open", "breakpoint", "apply", "input"}),
                  f"{PS} (also {MS}:94+); __import__ and input: {P02} / Python docs"),
-    "functools": (frozenset({"partial"}), f"{PS} (partial(os.system, ...))"),
     "operator": (frozenset({"attrgetter", "itemgetter", "methodcaller"}), f"{PS}"),
     "_operator": (frozenset({"attrgetter", "itemgetter", "methodcaller"}), f"{PS}"),
     "types": (frozenset({"CodeType"}), f"{PS} (builds code objects)"),
