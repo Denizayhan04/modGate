@@ -15,6 +15,8 @@ from modgate.static.applicability import TABLE_PATH, load_table
 from modgate.static.external import ScanFailure, tools_root
 from modgate.static.fickling import FicklingScanner
 from modgate.static.modelscan import ModelScanScanner
+from modgate.static.opcode import NAME as OPCODE_NAME
+from modgate.static.opcode import VERSION as OPCODE_VERSION
 from modgate.static.picklescan import PickleScanScanner
 from modgate.static.runner import OUT_OF_SCOPE_FORMATS, scan
 
@@ -142,16 +144,21 @@ def test_analyzer_without_entry_is_refused_before_any_change(gate, tmp_path):
 
 def test_table_matches_pins_and_every_entry_has_a_source():
     table = load_table()
-    assert set(table) == {"picklescan", "modelscan", "fickling", "modelaudit"}
+    assert set(table) == {"picklescan", "modelscan", "fickling", "modelaudit", "opcode"}
     root = Path(__file__).parents[1] / "tools"
     for name, entry in TABLE.items():
-        assert f"{name}=={entry['version']}" in (root / f"requirements-{name}.txt").read_text()
+        if name == OPCODE_NAME:     # in-process: versioned by the module, not by a requirements pin
+            assert entry["version"] == OPCODE_VERSION
+        else:
+            assert f"{name}=={entry['version']}" in (root / f"requirements-{name}.txt").read_text()
         assert all(src.strip() for src in entry["formats"].values())
 
 
 @pytest.mark.scanner
 def test_table_sources_point_to_existing_lines():
     for name, entry in TABLE.items():
+        if name == OPCODE_NAME:     # its sources are our own files, without line numbers
+            continue
         site = tools_root() / "venvs" / name / "lib" / "python3.12" / "site-packages"
         if not site.is_dir():
             pytest.skip(f"{name} venv missing")

@@ -10,6 +10,7 @@ from modgate import signals
 from modgate.cli import main
 from modgate.intake import intake
 from modgate.signals import Severity
+from modgate.static.external import ExternalScanner
 from modgate.static.fickling import FicklingScanner
 from modgate.static.modelaudit import ModelAuditScanner
 from modgate.static.modelscan import ModelScanScanner
@@ -55,7 +56,7 @@ def test_benign_pickle_is_not_flagged(scanner, tmp_path):
 def test_disguised_canary_through_full_stage(gate, tmp_path, capsys):
     """Acceptance: model.safetensors that is really a pickle gets CRITICAL/SUSPICIOUS."""
     store, reg, audit = gate
-    if not all(a.binary().is_file() for a in default_analyzers()):
+    if not all(a.binary().is_file() for a in default_analyzers() if isinstance(a, ExternalScanner)):
         pytest.skip("scanner venvs missing")
     d = tmp_path / "m"
     d.mkdir()

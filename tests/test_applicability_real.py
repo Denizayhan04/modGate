@@ -11,6 +11,7 @@ from conftest import make_pickle, make_torch_zip
 
 from modgate.formats import detect
 from modgate.static.applicability import load_table
+from modgate.static.external import ExternalScanner
 from modgate.static.normalize import normalized
 from modgate.static.runner import _completed, default_analyzers
 
@@ -56,7 +57,7 @@ PAIRS = sorted((name, fmt) for name, formats in load_table().items() for fmt in 
 @pytest.mark.parametrize("name,fmt", PAIRS)
 def test_listed_tool_completes_on_benign_sample(name, fmt, tmp_path):
     scanner = next(a for a in default_analyzers() if a.name == name)
-    if not scanner.binary().is_file():
+    if isinstance(scanner, ExternalScanner) and not scanner.binary().is_file():
         pytest.skip(f"{name} venv missing")
     filename, make = SAMPLES[fmt]
     path = make(tmp_path / filename)

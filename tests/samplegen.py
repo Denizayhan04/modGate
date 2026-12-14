@@ -33,6 +33,7 @@ def write_canary_torch_zip(path: Path, payload: bytes = CANARY_OS_SYSTEM) -> Pat
 import base64  # noqa: E402
 import gzip  # noqa: E402
 import io  # noqa: E402
+import os  # noqa: E402
 import pickle  # noqa: E402
 import tarfile  # noqa: E402
 
@@ -58,8 +59,8 @@ def stack_global_call(module: str, name: str, arg: str = "echo MODGATE_CANARY") 
 
 def getattr_call(target_module: str, target_name: str, attr: str, arg: str = "echo MODGATE_CANARY") -> bytes:
     """getattr(module.name, attr)(arg), protocol 2 names (``__builtin__``)."""
-    return (proto(2) + f"c__builtin__\ngetattr\n(c{target_module}\n{target_name}\nS'{attr}'\ntR"
-            f"(S'{arg}'\ntR.").encode()
+    return proto(2) + (f"c__builtin__\ngetattr\n(c{target_module}\n{target_name}\nS'{attr}'\ntR"
+                       f"(S'{arg}'\ntR.").encode()
 
 
 def getattr_of_call_result() -> bytes:
@@ -115,3 +116,13 @@ def npy_numeric() -> bytes:
 
 def b64(data: bytes) -> str:
     return base64.b64encode(data).decode()
+
+
+class _CanaryReduce:
+    def __reduce__(self):
+        return os.system, ("echo MODGATE_CANARY",)
+
+
+def reduce_canary_pickle(protocol: int) -> bytes:
+    """The os.system canary as the real pickler writes it (GLOBAL up to protocol 3, then STACK_GLOBAL)."""
+    return pickle.dumps(_CanaryReduce(), protocol=protocol)       # dumping is not loading

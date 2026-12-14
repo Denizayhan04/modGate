@@ -98,8 +98,25 @@ def normalize(module: str, name: str) -> tuple[str, str]:
     return _compat_pickle.IMPORT_MAPPING.get(module, module), name
 
 
+# Modules that other modules commonly import and so re-export (``posixpath.os``, ``random._os``).
+# Deliberately short: names such as ``test``, ``code`` or ``types`` occur as ordinary submodules.
+REEXPORTED = frozenset({"builtins", "ctypes", "importlib", "os", "posix", "pty", "runpy", "shutil",
+                        "socket", "subprocess", "sys"})
+
+
 def is_denied(module: str, name: str) -> bool:
-    """True if ``module.name`` (already normalized) is on the deny list."""
+    """True if ``module.name`` (already normalized) is on the deny list, directly or re-exported."""
+    if _listed(module, name):
+        return True
+    parts = module.split(".") + name.split(".")
+    for i in range(1, len(parts) - 1):          # something must follow the re-exported module
+        real = parts[i].lstrip("_")             # ``import os as _os``
+        if real in REEXPORTED and _listed(real, ".".join(parts[i + 1:])):
+            return True
+    return False
+
+
+def _listed(module: str, name: str) -> bool:
     parts = module.split(".")
     for i in range(1, len(parts) + 1):
         entry = DENY.get(".".join(parts[:i]))
