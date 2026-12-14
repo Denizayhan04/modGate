@@ -6,6 +6,9 @@
 Each file gets its own intake in a throwaway store, is scanned by all analyzers and is
 evaluated under three policies without changing any state. Files are never deserialized.
 Development data only; this never touches data/heldout/.
+
+Two sets of tables: with the dataset's original labels, and with disputed labels corrected.
+The manifest column ``label_dispute`` is ``<proposed label>: <evidence>``; ``label`` is never edited.
 """
 from __future__ import annotations
 
@@ -34,6 +37,20 @@ POLICIES = {
 COLUMNS = [Verdict.REJECT, Verdict.NEEDS_DYNAMIC, Verdict.CONVERT_ONLY, Verdict.ACCEPT]
 
 
+def corrected_label(row: dict) -> str:
+    """The proposed label of a disputed row, else the original one."""
+    dispute = (row.get("label_dispute") or "").strip()
+    return dispute.partition(":")[0].strip() if dispute else row["label"]
+
+
+def table(results: list[dict], policy: str, label_key: str) -> str:
+    lines = [f"{'label':<10}" + "".join(f"{v.value:>15}" for v in COLUMNS) + f"{'total':>8}"]
+    for label in sorted({r[label_key] for r in results}):
+        c = Counter(r["verdicts"][policy] for r in results if r[label_key] == label)
+        lines.append(f"{label:<10}" + "".join(f"{c[v.value]:>15}" for v in COLUMNS) + f"{sum(c.values()):>8}")
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--out", type=Path, help="write per-file results as JSON")
@@ -51,8 +68,8 @@ def main(argv=None) -> int:
             store = Store(Path(tmp) / str(i)).ensure()
             reg, audit = Registry(store.db), AuditLog(store.audit)
             iid = intake(store, reg, audit, path).id
-            res = {"path": row["path"], "label": row["label"], "format": reg.files(iid)[0]["format"],
-                   "verdicts": {}, "reasons": {}}
+            res = {"path": row["path"], "label": row["label"], "corrected_label": corrected_label(row),
+                   "format": reg.files(iid)[0]["format"], "verdicts": {}, "reasons": {}}
             if reg.get(iid)["status"] == "REJECTED":
                 raise RuntimeError(f"unexpected rejection at intake: {row['path']}")
             scan(store, reg, audit, iid)
@@ -65,13 +82,13 @@ def main(argv=None) -> int:
             reg.close()
             print(f"[{i}/{len(rows)}] {res['label']:<9} {res['verdicts']['full']:<13} {path.name}", flush=True)
 
-    labels = sorted({r["label"] for r in results})
-    for name, policy in policies.items():
-        print(f"\n{name}  (policy {policy.version} {policy.sha256[:12]})")
-        print(f"{'label':<10}" + "".join(f"{v.value:>15}" for v in COLUMNS) + f"{'total':>8}")
-        for label in labels:
-            c = Counter(r["verdicts"][name] for r in results if r["label"] == label)
-            print(f"{label:<10}" + "".join(f"{c[v.value]:>15}" for v in COLUMNS) + f"{sum(c.values()):>8}")
+    disputed = sum(r["label"] != r["corrected_label"] for r in results)
+    for key, title in (("label", "original labels"),
+                       ("corrected_label", f"{disputed} disputed labels corrected")):
+        print(f"\n##### {title}")
+        for name, policy in policies.items():
+            print(f"\n{name}  (policy {policy.version} {policy.sha256[:12]})")
+            print(table(results, name, key))
     if args.out:
         args.out.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     return 0
