@@ -34,7 +34,23 @@ POLICIES = {
     "static_only/REJECT": {"mode": "static_only", "static_only_needs_dynamic": "REJECT"},
     "static_only/CONVERT_ONLY": {"mode": "static_only", "static_only_needs_dynamic": "CONVERT_ONLY"},
 }
-COLUMNS = [Verdict.REJECT, Verdict.NEEDS_DYNAMIC, Verdict.CONVERT_ONLY, Verdict.ACCEPT]
+# REJECT is split: "detected" = CRITICAL from a source with reject authority (opcode, sandbox);
+# "fail-closed" = refused without a detection (error, no coverage, out-of-scope format, anomaly);
+# "by-mode" = only the static_only substitution for NEEDS_DYNAMIC.
+DETECTED, FAIL_CLOSED, BY_MODE = "REJ:detected", "REJ:fail-closed", "REJ:by-mode"
+COLUMNS = [DETECTED, FAIL_CLOSED, BY_MODE, Verdict.NEEDS_DYNAMIC.value, Verdict.CONVERT_ONLY.value,
+           Verdict.ACCEPT.value]
+
+
+def outcome(decision) -> str:
+    """The table column of a single-file decision."""
+    if decision.verdict is not Verdict.REJECT:
+        return decision.verdict.value
+    if any(f.block_hash for f in decision.files):       # set exactly for authoritative CRITICAL
+        return DETECTED
+    if not decision.reasons and all("static_only mode" in f.reasons for f in decision.files):
+        return BY_MODE
+    return FAIL_CLOSED
 
 
 def corrected_label(row: dict) -> str:
@@ -44,10 +60,10 @@ def corrected_label(row: dict) -> str:
 
 
 def table(results: list[dict], policy: str, label_key: str) -> str:
-    lines = [f"{'label':<10}" + "".join(f"{v.value:>15}" for v in COLUMNS) + f"{'total':>8}"]
+    lines = [f"{'label':<10}" + "".join(f"{c:>17}" for c in COLUMNS) + f"{'total':>8}"]
     for label in sorted({r[label_key] for r in results}):
-        c = Counter(r["verdicts"][policy] for r in results if r[label_key] == label)
-        lines.append(f"{label:<10}" + "".join(f"{c[v.value]:>15}" for v in COLUMNS) + f"{sum(c.values()):>8}")
+        c = Counter(r["outcomes"][policy] for r in results if r[label_key] == label)
+        lines.append(f"{label:<10}" + "".join(f"{c[col]:>17}" for col in COLUMNS) + f"{sum(c.values()):>8}")
     return "\n".join(lines)
 
 
@@ -69,7 +85,7 @@ def main(argv=None) -> int:
             reg, audit = Registry(store.db), AuditLog(store.audit)
             iid = intake(store, reg, audit, path).id
             res = {"path": row["path"], "label": row["label"], "corrected_label": corrected_label(row),
-                   "format": reg.files(iid)[0]["format"], "verdicts": {}, "reasons": {}}
+                   "format": reg.files(iid)[0]["format"], "verdicts": {}, "outcomes": {}, "reasons": {}}
             if reg.get(iid)["status"] == "REJECTED":
                 raise RuntimeError(f"unexpected rejection at intake: {row['path']}")
             scan(store, reg, audit, iid)
@@ -77,6 +93,7 @@ def main(argv=None) -> int:
             for name, policy in policies.items():
                 d = evaluate(reg.files(iid), staged, [], policy)
                 res["verdicts"][name] = d.verdict.value
+                res["outcomes"][name] = outcome(d)
                 res["reasons"][name] = d.reasons + d.files[0].reasons
             results.append(res)
             reg.close()
