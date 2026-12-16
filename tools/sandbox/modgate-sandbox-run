@@ -51,6 +51,7 @@ MODES = {
     # mode -> output names that may be copied back and their size caps
     "convert": {"model.safetensors": 4 << 30, "report.json": 1 << 20},
     "observe": {"report.json": 1 << 20},
+    "selftest": {"report.json": 1 << 20},   # fixed probes of the isolation; never opens the model
 }
 MAX_INPUT = 4 << 30
 MAX_TIMEOUT = 300

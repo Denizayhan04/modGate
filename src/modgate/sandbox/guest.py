@@ -1,6 +1,10 @@
 """Guest program: runs ONLY inside the gVisor container, never on the host.
 
-    python -I guest.py convert /input/model /output
+    python -I guest.py convert  /input/model /output
+    python -I guest.py selftest /input/model /output
+
+`selftest` runs a fixed, harmless set of probes (it never opens the model) and reports what the
+container really enforces: user, capabilities, network, writable paths, memory and pid limits.
 
 `convert` loads the file with torch.load(weights_only=True) and, if that works, writes a
 safetensors file plus an equivalence check. A load that fails is a normal, reportable outcome
@@ -121,11 +125,95 @@ def convert(model_path: str, out_dir: str) -> dict:
         report["duration_ms"] = int((time.monotonic() - t0) * 1000)
 
 
+def _try(fn) -> str:
+    try:
+        fn()
+        return "allowed"
+    except OSError as e:
+        return f"denied errno={e.errno} {e.strerror}"
+    except BaseException as e:  # noqa: BLE001
+        return f"error {type(e).__name__}: {e}"
+
+
+def _write(path: str) -> None:
+    with open(path, "xb") as f:
+        f.write(b"x")
+    os.unlink(path)
+
+
+def _connect(addr: tuple) -> None:
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(2)
+    try:
+        s.connect(addr)
+    finally:
+        s.close()
+
+
+def _first_line(path: str, key: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return next((ln.strip() for ln in f if ln.startswith(key)), "")
+    except OSError as e:
+        return f"unreadable: {e.strerror}"
+
+
+def _pid_limit(limit: int = 400) -> int:
+    """How many children can be created before fork fails (they sleep, then are killed)."""
+    import signal
+    kids = []
+    try:
+        for _ in range(limit):
+            pid = os.fork()
+            if pid == 0:
+                time.sleep(20)
+                os._exit(0)
+            kids.append(pid)
+    except OSError:
+        pass
+    n = len(kids)
+    for pid in kids:
+        try:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+        except OSError:
+            pass
+    return n
+
+
+def selftest(out_dir: str) -> dict:
+    report: dict = {"schema": SCHEMA, "mode": "selftest", "status": "selftest"}
+    report["uid"], report["gid"] = os.getuid(), os.getgid()
+    report["cap_eff"] = _first_line("/proc/self/status", "CapEff")
+    report["no_new_privs"] = _first_line("/proc/self/status", "NoNewPrivs")
+    report["network"] = {"connect_1.1.1.1:53": _try(lambda: _connect(("1.1.1.1", 53))),
+                         "connect_127.0.0.1:9": _try(lambda: _connect(("127.0.0.1", 9)))}
+    report["write"] = {p: _try(lambda p=p: _write(p + "/probe")) for p in
+                       ("/", "/etc", "/opt", "/usr", "/input", "/tmp", "/output", "/proc")}
+    report["model_is_readable"] = _try(lambda: open("/input/model", "rb").read(1))
+    report["model_is_writable"] = _try(lambda: open("/input/model", "ab").close())
+    report["env"] = sorted(os.environ)
+    report["cgroup"] = _first_line("/proc/self/cgroup", "0::")
+    write_report(out_dir, report)               # kept even if the probes below kill the container
+    chunks, mb = [], 0
+    try:
+        while mb < 2560:                        # the limit is 2048 MiB
+            chunks.append(b"\x01" * (64 << 20))
+            mb += 64
+    except MemoryError:
+        pass
+    report["memory_allocated_mb"] = mb
+    del chunks
+    report["pids_created_before_failure"] = _pid_limit()
+    return report
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 4 or argv[1] != "convert":
-        print("usage: guest.py convert <model> <out-dir>", file=sys.stderr)
+    if len(argv) != 4 or argv[1] not in ("convert", "selftest"):
+        print("usage: guest.py convert|selftest <model> <out-dir>", file=sys.stderr)
         return 2
-    report = convert(argv[2], argv[3])
+    report = convert(argv[2], argv[3]) if argv[1] == "convert" else selftest(argv[3])
     write_report(argv[3], report)
     return 0 if report["status"] != "guest_error" else 1
 
