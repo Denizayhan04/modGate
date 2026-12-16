@@ -73,6 +73,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     with open(ROOT / "data" / "dev" / "MANIFEST.tsv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    rows = [r for r in rows if not (r.get("notes") or "").startswith("excluded:")]
     policies = {name: load_policy(**kw) for name, kw in POLICIES.items()}
     results = []
     with tempfile.TemporaryDirectory(prefix="modgate-devset-") as tmp:

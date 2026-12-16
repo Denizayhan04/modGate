@@ -6,8 +6,10 @@
 Stdlib only. Files are written to disk as opaque bytes and never deserialized; they
 include malicious samples, so never open them with pickle/torch/joblib.
 
-* source must be ``hf://datasets/<org>/<name>@<40-hex revision>/<path>``; other sources
-  (e.g. synthetic samples) are reported and skipped.
+* source must be ``hf://datasets/<org>/<name>@<40-hex revision>/<path>`` or
+  ``hf://models/<org>/<name>@<40-hex revision>/<path>``; other sources (e.g. synthetic
+  samples) are reported and skipped.
+* rows whose notes start with ``excluded:`` are kept in the manifest but not fetched.
 * destinations must stay inside ``data/dev/``.
 * a download or an existing file whose SHA-256 differs from the manifest is deleted
   and reported (a bad existing file is then downloaded again).
@@ -27,7 +29,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
 
-SOURCE = re.compile(r"^hf://datasets/(?P<repo>[\w.-]+/[\w.-]+)@(?P<rev>[0-9a-f]{40})/(?P<path>.+)$")
+SOURCE = re.compile(r"^hf://(?P<kind>datasets|models)/(?P<repo>[\w.-]+/[\w.-]+)@(?P<rev>[0-9a-f]{40})/(?P<path>.+)$")
 REQUIRED = ("sha256", "source", "path")
 CHUNK = 1 << 20
 
@@ -36,7 +38,8 @@ def url_for(source: str) -> str | None:
     m = SOURCE.match(source)
     if not m:
         return None
-    return f"https://huggingface.co/datasets/{m['repo']}/resolve/{m['rev']}/{urllib.parse.quote(m['path'])}"
+    prefix = "datasets/" if m["kind"] == "datasets" else ""
+    return f"https://huggingface.co/{prefix}{m['repo']}/resolve/{m['rev']}/{urllib.parse.quote(m['path'])}"
 
 
 def open_url(url: str) -> BinaryIO:
@@ -88,9 +91,12 @@ def fetch(root: Path, opener: Callable[[str], BinaryIO] = open_url, log=print) -
             return 1
         rows = list(reader)
 
-    counts = {"downloaded": 0, "present": 0, "skipped": 0, "mismatch": 0, "failed": 0}
+    counts = {"downloaded": 0, "present": 0, "skipped": 0, "excluded": 0, "mismatch": 0, "failed": 0}
     for row in rows:
         rel, expected = row["path"], (row["sha256"] or "").lower()
+        if (row.get("notes") or "").startswith("excluded:"):
+            counts["excluded"] += 1
+            continue
         try:
             dest = destination(root, rel)
             if dest.is_file():

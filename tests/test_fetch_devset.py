@@ -91,3 +91,17 @@ def test_network_error_is_reported(tmp_path):
     log = []
     assert fd.fetch(tmp_path, broken, log.append) == 1
     assert "failed=1" in log[-1]
+
+
+def test_model_repositories_use_their_own_url(tmp_path):
+    manifest(tmp_path, (SHA, f"hf://models/org/tiny@{REV}/pytorch_model.bin", "data/dev/models/m.bin"))
+    rc, urls, _ = run(tmp_path)
+    assert rc == 0 and urls == [f"https://huggingface.co/org/tiny/resolve/{REV}/pytorch_model.bin"]
+
+
+def test_excluded_rows_are_not_fetched(tmp_path):
+    manifest(tmp_path, (SHA, src(), "data/dev/s/f.pkl"))
+    path = tmp_path / "data/dev/MANIFEST.tsv"
+    path.write_text(path.read_text().replace("\t\n", "\texcluded: not_model_weights\n"))
+    rc, urls, log = run(tmp_path)
+    assert rc == 0 and urls == [] and "excluded=1" in log[-1]
