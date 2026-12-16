@@ -161,7 +161,7 @@ def build_spec(mode: str, job: Path, cid: str) -> dict:
         "process": {
             "terminal": False,
             "user": {"uid": GUEST_UID, "gid": GUEST_GID},
-            "args": [GUEST_PYTHON, "-I", GUEST_SCRIPT, mode, "/input/model", "/output"],
+            "args": [GUEST_PYTHON, "-I", "-B", GUEST_SCRIPT, mode, "/input/model", "/output"],
             "env": ["PATH=/usr/bin:/bin", "HOME=/home/sandbox", "LANG=C.UTF-8", "TMPDIR=/tmp"],
             "cwd": "/tmp",
             "capabilities": {k: [] for k in ("bounding", "effective", "inheritable", "permitted", "ambient")},

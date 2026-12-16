@@ -17,6 +17,9 @@ cp -a "$PYDIR" "$OUT/opt/modgate-guest/python"
   --target "$OUT/opt/modgate-guest/site" --require-hashes --no-deps --compile-bytecode \
   --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
   --index-strategy unsafe-first-match -r "$REPO/tools/requirements-guest.txt"
+# The guest runs with -B (no bytecode writes) on a read-only root: precompile the interpreter's own
+# library so imports are served from cache, and any write attempt left over is a real finding.
+"$OUT/opt/modgate-guest/python/bin/python3.12" -I -m compileall -q -j 0 "$OUT/opt/modgate-guest/python/lib/python3.12" || true
 cp "$REPO/src/modgate/sandbox/guest.py" "$OUT/opt/modgate-guest/guest.py"
 ln -s usr/lib "$OUT/lib"; ln -s usr/lib64 "$OUT/lib64"; ln -s usr/bin "$OUT/bin"
 printf 'sandbox:x:65534:65534:sandbox:/home/sandbox:/usr/sbin/nologin\n' > "$OUT/etc/passwd"
