@@ -87,6 +87,25 @@ CREATE TABLE IF NOT EXISTS decisions (
     at            TEXT NOT NULL
 );
 
+-- One row per sandbox run of one file (the runsc version is part of every result).
+CREATE TABLE IF NOT EXISTS sandbox_runs (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    intake_id     TEXT NOT NULL REFERENCES intakes(id),
+    path          TEXT NOT NULL,
+    mode          TEXT NOT NULL,
+    status        TEXT NOT NULL,
+    exit_code     INTEGER,
+    timed_out     INTEGER NOT NULL,
+    duration_ms   INTEGER NOT NULL,
+    runsc_version TEXT,
+    runsc_dpkg    TEXT,
+    report        TEXT,
+    syscalls      INTEGER NOT NULL,
+    out_dir       TEXT NOT NULL,
+    at            TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sandbox_runs_intake ON sandbox_runs(intake_id);
+
 -- Known-bad files: a new intake containing one of these hashes is rejected.
 CREATE TABLE IF NOT EXISTS blocked_files (
     sha256    TEXT NOT NULL,
@@ -181,6 +200,17 @@ class Registry:
             c.execute("INSERT OR REPLACE INTO decisions VALUES (?, ?, ?, ?, ?)",
                       (intake_id, verdict, policy_sha256, json.dumps(detail, sort_keys=True, ensure_ascii=False),
                        utcnow_iso()))
+
+    def record_sandbox_run(self, intake_id: str, path: str, mode: str, status: str, exit_code: int | None,
+                           timed_out: bool, duration_ms: int, runsc_version: str | None,
+                           runsc_dpkg: str | None, report: dict | None, syscalls: int, out_dir: str) -> None:
+        """Runs are kept: running the stage again adds rows, signals are replaced (see signals.record)."""
+        with self.transaction() as c:
+            c.execute("INSERT INTO sandbox_runs (intake_id, path, mode, status, exit_code, timed_out, duration_ms,"
+                      " runsc_version, runsc_dpkg, report, syscalls, out_dir, at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (intake_id, path, mode, status, exit_code, int(timed_out), duration_ms, runsc_version,
+                       runsc_dpkg, json.dumps(report, sort_keys=True, ensure_ascii=False) if report else None,
+                       syscalls, out_dir, utcnow_iso()))
 
     # --- reads --------------------------------------------------------------
 

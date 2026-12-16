@@ -17,6 +17,8 @@ from .audit import AuditLog
 from .decide import DecisionStateError, PolicyError, Verdict, decide
 from .intake import IntakeError, intake, verify
 from .registry import Registry, Status, TransitionError
+from .sandbox.base import MODES as SANDBOX_MODES
+from .sandbox.stage import SandboxStateError, run_stage
 from .signals import Severity, load_with_stage
 from .static.runner import ScanStateError, scan
 from .store import Store
@@ -142,6 +144,24 @@ def cmd_scan(args) -> int:
     return EXIT_OK
 
 
+def cmd_sandbox(args) -> int:
+    from .sandbox.gvisor import GVisorBackend
+    store, reg, audit = _open(args.store)
+    try:
+        res = run_stage(store, reg, audit, args.id, GVisorBackend(), mode=args.mode, timeout_s=args.timeout)
+    except (IntakeError, SandboxStateError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    summary = "  ".join(f"{k}={v}" for k, v in res.counts().items())
+    if not res.verified or res.tampered:
+        print(f"FAIL {args.id}: quarantine verification failed ({summary})")
+        _print_signals((("sandbox", s) for s in res.signals))
+        return EXIT_VERIFY
+    print(f"{args.id}: sandbox ({args.mode}) done in {res.duration_ms} ms  {summary}")
+    _print_signals((("sandbox", s) for s in res.signals))
+    return EXIT_OK
+
+
 def cmd_signals(args) -> int:
     _, reg, _ = _open(args.store)
     if reg.get(args.id) is None:
@@ -232,6 +252,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-normalize", action="store_true",
                    help="give scanners the original file name (vanilla runs, for benchmarking)")
     s.set_defaults(func=cmd_scan)
+
+    s = sub.add_parser("sandbox", help="run the sandbox stage (gVisor) on a quarantined intake")
+    s.add_argument("id")
+    s.add_argument("--mode", choices=SANDBOX_MODES, default="convert")
+    s.add_argument("--timeout", type=int, default=300)
+    s.set_defaults(func=cmd_sandbox)
 
     s = sub.add_parser("signals", help="show the signals recorded for an intake")
     s.add_argument("id")
