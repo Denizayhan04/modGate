@@ -22,5 +22,6 @@ ln -s usr/lib "$OUT/lib"; ln -s usr/lib64 "$OUT/lib64"; ln -s usr/bin "$OUT/bin"
 printf 'sandbox:x:65534:65534:sandbox:/home/sandbox:/usr/sbin/nologin\n' > "$OUT/etc/passwd"
 printf 'sandbox:x:65534:\n' > "$OUT/etc/group"
 chmod 1777 "$OUT/tmp"
-( cd "$OUT" && find opt etc -type f -print0 | sort -z | xargs -0 sha256sum > opt/modgate-guest/MANIFEST.sha256 )
+# the manifest must not list itself: hash first, then move it into place
+( cd "$OUT" && find opt etc -type f -print0 | sort -z | xargs -0 sha256sum > ../MANIFEST.tmp && mv ../MANIFEST.tmp opt/modgate-guest/MANIFEST.sha256 )
 echo "built $OUT ($(du -sh "$OUT" | cut -f1)); files hashed in opt/modgate-guest/MANIFEST.sha256"
