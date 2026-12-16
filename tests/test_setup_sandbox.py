@@ -27,3 +27,11 @@ def test_real_run_needs_root():
 def test_unknown_stage_is_an_error():
     r = run("--print", "nonsense")
     assert r.returncode == 1 and "unknown stage" in r.stderr
+
+
+def test_wrapper_stage_shows_the_sudoers_rule_and_validates_it():
+    r = run("--print", "--store", "/data/store", "wrapper")
+    assert r.returncode == 0, r.stderr
+    assert "NOPASSWD: /usr/local/sbin/modgate-sandbox-run" in r.stdout
+    assert "visudo -cf" in r.stdout and 'allowed_roots": ["/data/store"]' in r.stdout
+    assert "ALL=(root)" in r.stdout and "ALL=(ALL)" not in r.stdout

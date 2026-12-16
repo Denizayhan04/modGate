@@ -5,26 +5,34 @@
 #   tools/setup_sandbox.sh --print [stage ...]     show everything, run nothing (no root needed)
 #   sudo tools/setup_sandbox.sh [stage ...]        run the stages, asking before each one
 #   sudo tools/setup_sandbox.sh --yes [stage ...]  run without asking (still prints)
+#   --store DIR   the ModGate store the sandbox may read from and write results to
+#                 (default: <repo>/modgate-store); only used by the wrapper stage
 #
 # Stages (default: all that exist, in this order):
 #   runsc   install gVisor (runsc) from the official apt repository and record its version
 #   dirs    create the root-owned directories the sandbox wrapper uses
+#   wrapper install /usr/local/sbin/modgate-sandbox-run, /etc/modgate/sandbox.conf and the
+#           sudoers rule for the invoking user (validated with visudo before it is installed)
 #
 # Nothing here changes how ModGate itself runs: no ModGate component ever runs as root.
 set -euo pipefail
 
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PRINT=0
 YES=0
+STORE="$REPO/modgate-store"
 STAGES=()
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --print) PRINT=1 ;;
     --yes) YES=1 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
-    *) STAGES+=("$arg") ;;
+    --store) shift; STORE="${1:?--store needs a directory}" ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) STAGES+=("$1") ;;
   esac
+  shift
 done
-[ ${#STAGES[@]} -gt 0 ] || STAGES=(runsc dirs)
+[ ${#STAGES[@]} -gt 0 ] || STAGES=(runsc dirs wrapper)
 
 if [ "$PRINT" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
   echo "error: run with sudo (or use --print to only show what would happen)" >&2
@@ -35,6 +43,9 @@ KEYRING=/usr/share/keyrings/gvisor-archive-keyring.gpg
 LISTFILE=/etc/apt/sources.list.d/gvisor.list
 STATE_DIR=/var/lib/modgate
 CONF_DIR=/etc/modgate
+WRAPPER=/usr/local/sbin/modgate-sandbox-run
+SUDOERS=/etc/sudoers.d/modgate
+CALLER="${SUDO_USER:-${USER:-user}}"
 
 # step "<what it does>" "<one shell command, fixed text, shown exactly as it runs>"
 step() {
@@ -71,10 +82,24 @@ stage_dirs() {
     "install -d -m 0755 -o root -g root $CONF_DIR"
 }
 
+stage_wrapper() {
+  echo "== wrapper: the only root-owned piece; ModGate itself never runs as root"
+  [ "$CALLER" != root ] || { echo "error: run through sudo from your own account, not as root" >&2; exit 1; }
+  local conf tmp
+  conf="{\"allowed_roots\": [\"$STORE\"], \"caller_uid\": $(id -u "$CALLER" 2>/dev/null || echo 0), \"caller_gid\": $(id -g "$CALLER" 2>/dev/null || echo 0)}"
+  step "install the wrapper (root-owned, not writable by anyone else)" \
+    "install -m 0755 -o root -g root $REPO/tools/sandbox/modgate-sandbox-run $WRAPPER"
+  step "configuration: which user may call it and which directory tree it may read from / write to" \
+    "install -d -m 0755 -o root -g root $CONF_DIR && printf '%s\\n' '$conf' > $CONF_DIR/sandbox.conf && chown root:root $CONF_DIR/sandbox.conf && chmod 0644 $CONF_DIR/sandbox.conf && cat $CONF_DIR/sandbox.conf"
+  step "sudoers rule: user $CALLER may run exactly this one program as root without a password (checked with visudo -c before it is installed)" \
+    "tmp=\$(mktemp) && echo '$CALLER ALL=(root) NOPASSWD: $WRAPPER' > \$tmp && visudo -cf \$tmp && install -m 0440 -o root -g root \$tmp $SUDOERS && rm -f \$tmp && visudo -c"
+}
+
 for s in "${STAGES[@]}"; do
   case "$s" in
     runsc) stage_runsc ;;
     dirs) stage_dirs ;;
+    wrapper) stage_wrapper ;;
     *) echo "error: unknown stage '$s'" >&2; exit 1 ;;
   esac
 done

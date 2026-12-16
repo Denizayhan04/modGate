@@ -1,0 +1,371 @@
+#!/usr/bin/python3 -I
+"""Root-owned gateway between ModGate (unprivileged) and runsc (rootful gVisor).
+
+Installed as /usr/local/sbin/modgate-sandbox-run (root:root 0755) and callable through one
+sudoers rule. It never trusts the caller: the OCI spec is generated HERE from fixed values,
+the model is copied into a root-owned job directory after its SHA-256 is verified, and only
+a fixed set of runsc flags is ever used. Everything the caller can influence is validated:
+
+    modgate-sandbox-run <convert|observe> --file PATH --sha256 HEX --out-dir DIR [--timeout S]
+
+* the caller must be the uid in /etc/modgate/sandbox.conf (and root-owned, not group/world
+  writable); PATH and DIR must resolve (through the opened descriptor) below one of the
+  configured roots; PATH is a regular file owned by the caller, opened with O_NOFOLLOW;
+* the guest process runs as an unprivileged uid with no capabilities, no network, a read-only
+  root file system, memory/pids limits and a hard timeout;
+* only fixed output names are copied back, with size caps and O_NOFOLLOW|O_EXCL, owned by the
+  caller; the job directory is removed on every exit path.
+
+Exit codes: 0 the job ran (result.json says what happened), 2 usage, 3 request refused,
+4 sandbox infrastructure failure. Standard library only.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+CONFIG_PATH = "/etc/modgate/sandbox.conf"
+STATE_DIR = "/var/lib/modgate"
+JOBS_DIR = f"{STATE_DIR}/jobs"
+ROOTFS = f"{STATE_DIR}/rootfs"
+RUNSC = "/usr/bin/runsc"
+DPKG_QUERY = "/usr/bin/dpkg-query"
+RUNSC_ROOT = "/run/modgate-runsc"
+
+GUEST_UID = GUEST_GID = 65534
+GUEST_PYTHON = "/opt/modgate-guest/venv/bin/python"
+GUEST_SCRIPT = "/opt/modgate-guest/guest.py"
+MODES = {
+    # mode -> output names that may be copied back and their size caps
+    "convert": {"model.safetensors": 4 << 30, "report.json": 1 << 20},
+    "observe": {"report.json": 1 << 20},
+}
+MAX_INPUT = 4 << 30
+MAX_TIMEOUT = 300
+MAX_LOG = 256 << 20
+MAX_STDIO = 1 << 20
+MEMORY_LIMIT = 2 << 30
+PIDS_LIMIT = 256
+STRACE_SYSCALLS = ("execve,execveat,clone,clone3,fork,vfork,connect,socket,bind,listen,accept,accept4,"
+                   "openat,open,creat,unlink,unlinkat,rename,renameat,renameat2,mkdir,mkdirat,symlink,"
+                   "symlinkat,link,linkat,chmod,fchmodat,truncate,mount,ptrace,kill,tgkill,exit_group")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+class Refused(Exception):
+    """The request is not allowed (exit code 3)."""
+
+
+class InfraError(Exception):
+    """The sandbox itself failed (exit code 4)."""
+
+
+# --- configuration and validation -------------------------------------------------------------
+
+def load_config(path: str = CONFIG_PATH) -> dict:
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if st.st_uid != 0 or st.st_mode & 0o022:
+            raise InfraError(f"{path} must be owned by root and not writable by others")
+        cfg = json.load(f)
+    raw = cfg["allowed_roots"]
+    if not raw or any(not isinstance(r, str) or not os.path.isabs(r) or os.path.realpath(r) == "/" for r in raw):
+        raise InfraError("allowed_roots must be absolute and not /")
+    roots = [os.path.realpath(r) for r in raw]
+    return {"caller_uid": int(cfg["caller_uid"]), "caller_gid": int(cfg["caller_gid"]), "roots": roots}
+
+
+def check_caller(cfg: dict, euid: int | None = None) -> None:
+    uid = os.environ.get("SUDO_UID")
+    if (euid if euid is not None else os.geteuid()) == 0 and (uid is None or int(uid) != cfg["caller_uid"]):
+        raise Refused("caller is not the configured user")
+
+
+def under(path: str, roots: list[str]) -> bool:
+    return any(path == r or path.startswith(r + os.sep) for r in roots)
+
+
+def open_input(path: str, cfg: dict) -> tuple[int, int]:
+    """Open the model without following a final symlink; prove (through the descriptor) where it is."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError as e:
+        raise Refused(f"cannot open input: {e.strerror}") from e
+    try:
+        st = os.fstat(fd)
+        real = os.readlink(f"/proc/self/fd/{fd}")
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused("input is not a regular file")
+        if st.st_uid != cfg["caller_uid"]:
+            raise Refused("input is not owned by the caller")
+        if not under(real, cfg["roots"]):
+            raise Refused("input is outside the allowed roots")
+        if st.st_size > MAX_INPUT:
+            raise Refused("input is too large")
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd, st.st_size
+
+
+def open_outdir(path: str, cfg: dict) -> int:
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as e:
+        raise Refused(f"cannot open out-dir: {e.strerror}") from e
+    try:
+        st = os.fstat(fd)
+        real = os.readlink(f"/proc/self/fd/{fd}")
+        if st.st_uid != cfg["caller_uid"] or st.st_mode & 0o022:
+            raise Refused("out-dir must belong to the caller and not be writable by others")
+        if not under(real, cfg["roots"]):
+            raise Refused("out-dir is outside the allowed roots")
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def copy_verified(src_fd: int, dst: Path, expected: str) -> None:
+    """Copy into the job directory while hashing; a mismatch is a refusal (the file changed)."""
+    h = hashlib.sha256()
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
+    with os.fdopen(fd, "wb") as out:
+        os.fchmod(out.fileno(), 0o444)      # the unprivileged guest must be able to read it
+        while chunk := os.read(src_fd, 1 << 20):
+            h.update(chunk)
+            out.write(chunk)
+    if h.hexdigest() != expected:
+        raise Refused("sha256 of the input does not match")
+
+
+# --- OCI spec (generated here, never read from the caller) -------------------------------------
+
+def build_spec(mode: str, job: Path, cid: str) -> dict:
+    return {
+        "ociVersion": "1.0.2",
+        "process": {
+            "terminal": False,
+            "user": {"uid": GUEST_UID, "gid": GUEST_GID},
+            "args": [GUEST_PYTHON, "-I", GUEST_SCRIPT, mode, "/input/model", "/output"],
+            "env": ["PATH=/usr/bin:/bin", "HOME=/home/sandbox", "LANG=C.UTF-8", "TMPDIR=/tmp"],
+            "cwd": "/tmp",
+            "capabilities": {k: [] for k in ("bounding", "effective", "inheritable", "permitted", "ambient")},
+            "noNewPrivileges": True,
+            "rlimits": [
+                {"type": "RLIMIT_NOFILE", "hard": 1024, "soft": 1024},
+                {"type": "RLIMIT_CORE", "hard": 0, "soft": 0},
+                {"type": "RLIMIT_FSIZE", "hard": MAX_INPUT, "soft": MAX_INPUT},
+            ],
+        },
+        "root": {"path": ROOTFS, "readonly": True},
+        "hostname": "sandbox",
+        "mounts": [
+            {"destination": "/proc", "type": "proc", "source": "proc"},
+            {"destination": "/tmp", "type": "tmpfs", "source": "tmpfs",
+             "options": ["nosuid", "nodev", "noexec", "mode=1777", "size=268435456"]},
+            {"destination": "/usr", "type": "bind", "source": "/usr", "options": ["ro", "rbind"]},
+            {"destination": "/input", "type": "bind", "source": str(job / "input"), "options": ["ro", "rbind"]},
+            {"destination": "/output", "type": "bind", "source": str(job / "output"), "options": ["rw", "rbind"]},
+        ],
+        "linux": {
+            "namespaces": [{"type": t} for t in ("pid", "network", "ipc", "uts", "mount")],
+            "cgroupsPath": f"/modgate/{cid}",
+            "resources": {"memory": {"limit": MEMORY_LIMIT, "swap": MEMORY_LIMIT},
+                          "pids": {"limit": PIDS_LIMIT}},
+        },
+    }
+
+
+def runsc_argv(job: Path, cid: str) -> list[str]:
+    """The ONLY runsc invocation this program makes (plus kill/delete/--version)."""
+    return [RUNSC, "--root", RUNSC_ROOT, "--network=none", f"--debug-log={job}/logs/", "--debug",
+            "--strace", f"--strace-syscalls={STRACE_SYSCALLS}", "--log-format=text",
+            "run", "--bundle", str(job / "bundle"), cid]
+
+
+# --- running ------------------------------------------------------------------------------------
+
+def tool_env() -> dict:
+    return {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
+
+
+def runsc_info() -> dict:
+    def out(argv):
+        try:
+            r = subprocess.run(argv, capture_output=True, text=True, timeout=30, env=tool_env(), check=False)
+            return (r.stdout + r.stderr).strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            return f"unavailable: {e}"
+    return {"version": out([RUNSC, "--version"]),
+            "dpkg": out([DPKG_QUERY, "-W", "-f", "${Package} ${Version} ${Status}", "runsc"])}
+
+
+def tail(path: Path, n: int = MAX_STDIO) -> str:
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - n))
+            return f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def run_guest(job: Path, cid: str, timeout: int) -> tuple[int | None, bool]:
+    with open(job / "logs" / "stdout", "wb") as so, open(job / "logs" / "stderr", "wb") as se:
+        proc = subprocess.Popen(runsc_argv(job, cid), stdout=so, stderr=se, stdin=subprocess.DEVNULL,
+                                env=tool_env(), start_new_session=True)
+        try:
+            return proc.wait(timeout=timeout), False
+        except subprocess.TimeoutExpired:
+            for argv in ([RUNSC, "--root", RUNSC_ROOT, "kill", cid, "KILL"],
+                         [RUNSC, "--root", RUNSC_ROOT, "delete", "--force", cid]):
+                subprocess.run(argv, capture_output=True, timeout=60, env=tool_env(), check=False)
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            return None, True
+
+
+def put(out_fd: int, name: str, data_fd: int, cap: int, cfg: dict) -> int:
+    """Copy one file into the caller's directory (exclusive, no symlinks, owned by the caller)."""
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=out_fd)
+    total = 0
+    with os.fdopen(fd, "wb") as out:
+        while chunk := os.read(data_fd, 1 << 20):
+            total += len(chunk)
+            if total > cap:
+                raise InfraError(f"{name} exceeds its size cap")
+            out.write(chunk)
+        os.fchown(out.fileno(), cfg["caller_uid"], cfg["caller_gid"])
+    return total
+
+
+def collect(job: Path, mode: str, out_fd: int, cfg: dict) -> dict:
+    """Copy back the fixed outputs and the strace log; returns what was copied."""
+    copied: dict = {}
+    for name, cap in MODES[mode].items():
+        try:
+            fd = os.open(job / "output" / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        except OSError:
+            continue
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_size > cap:
+                copied[name] = {"refused": "not a regular file or too large"}
+                continue
+            copied[name] = {"bytes": put(out_fd, name, fd, cap, cfg)}
+        finally:
+            os.close(fd)
+    logs = sorted(p for p in (job / "logs").glob("*boot*") if p.is_file() and not p.is_symlink())
+    if logs:
+        fd = os.open(logs[0], os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            size = os.fstat(fd).st_size
+            copied["strace.log"] = {"bytes": put(out_fd, "strace.log", fd, MAX_LOG, cfg), "source_bytes": size}
+        except InfraError:
+            copied["strace.log"] = {"refused": "log larger than the cap"}
+        finally:
+            os.close(fd)
+    return copied
+
+
+def write_result(out_fd: int, result: dict, cfg: dict) -> None:
+    data = json.dumps(result, indent=1, sort_keys=True).encode()
+    fd = os.open("result.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600,
+                 dir_fd=out_fd)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+        os.fchown(f.fileno(), cfg["caller_uid"], cfg["caller_gid"])
+
+
+def remove_job(job: Path) -> None:
+    """Delete the job directory for certain: read-only directories are made writable first."""
+    for root, dirs, _files in os.walk(job, followlinks=False):
+        os.chmod(root, 0o700)
+        for d in dirs:
+            if not os.path.islink(os.path.join(root, d)):
+                os.chmod(os.path.join(root, d), 0o700)
+    shutil.rmtree(job)
+    if job.exists():
+        raise InfraError(f"job directory could not be removed: {job}")
+
+
+def run_job(cfg: dict, mode: str, file: str, sha256: str, out_dir: str, timeout: int) -> dict:
+    if mode not in MODES:
+        raise Refused("unknown mode")
+    if not SHA256.fullmatch(sha256):
+        raise Refused("sha256 must be 64 lowercase hex characters")
+    timeout = max(1, min(int(timeout), MAX_TIMEOUT))
+    in_fd, size = open_input(file, cfg)
+    out_fd = open_outdir(out_dir, cfg)
+    cid = f"modgate-{uuid.uuid4().hex[:16]}"
+    job = Path(tempfile.mkdtemp(prefix="job-", dir=JOBS_DIR))
+    try:
+        os.chmod(job, 0o700)
+        for sub in ("input", "output", "bundle", "logs"):
+            (job / sub).mkdir(mode=0o755)
+        copy_verified(in_fd, job / "input" / "model", sha256)
+        os.chmod(job / "input", 0o555)
+        if os.geteuid() == 0:
+            os.chown(job / "output", GUEST_UID, GUEST_GID)
+        os.chmod(job / "output", 0o700)
+        (job / "bundle" / "config.json").write_text(json.dumps(build_spec(mode, job, cid)), encoding="utf-8")
+        info = runsc_info()
+        t0 = time.monotonic()
+        code, timed_out = run_guest(job, cid, timeout)
+        ms = int((time.monotonic() - t0) * 1000)
+        copied = collect(job, mode, out_fd, cfg)
+        result = {"schema": 1, "mode": mode, "input_sha256": sha256, "input_bytes": size, "exit_code": code,
+                  "timed_out": timed_out, "timeout_s": timeout, "duration_ms": ms, "runsc": info,
+                  "stdout_tail": tail(job / "logs" / "stdout"), "stderr_tail": tail(job / "logs" / "stderr"),
+                  "outputs": copied}
+        write_result(out_fd, result, cfg)
+        return result
+    finally:
+        os.close(in_fd)
+        os.close(out_fd)
+        subprocess.run([RUNSC, "--root", RUNSC_ROOT, "delete", "--force", cid], capture_output=True,
+                       timeout=60, env=tool_env(), check=False)
+        remove_job(job)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="modgate-sandbox-run", description=__doc__.splitlines()[0])
+    p.add_argument("mode")
+    p.add_argument("--file", required=True)
+    p.add_argument("--sha256", required=True)
+    p.add_argument("--out-dir", required=True)
+    p.add_argument("--timeout", type=int, default=MAX_TIMEOUT)
+    try:
+        args = p.parse_args(argv)
+    except SystemExit:
+        return 2
+    try:
+        cfg = load_config()
+        check_caller(cfg)
+        os.umask(0o077)
+        run_job(cfg, args.mode, args.file, args.sha256, args.out_dir, args.timeout)
+    except Refused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 3
+    except (InfraError, OSError, KeyError, ValueError, subprocess.SubprocessError) as e:
+        print(f"sandbox failure: {type(e).__name__}: {e}", file=sys.stderr)
+        return 4
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
