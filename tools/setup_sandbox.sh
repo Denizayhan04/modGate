@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# One-time host setup for the gVisor sandbox. Needs root for most stages; every stage first
+# prints what it does and the exact commands, then asks before running them.
+#
+#   tools/setup_sandbox.sh --print [stage ...]     show everything, run nothing (no root needed)
+#   sudo tools/setup_sandbox.sh [stage ...]        run the stages, asking before each one
+#   sudo tools/setup_sandbox.sh --yes [stage ...]  run without asking (still prints)
+#
+# Stages (default: all that exist, in this order):
+#   runsc   install gVisor (runsc) from the official apt repository and record its version
+#   dirs    create the root-owned directories the sandbox wrapper uses
+#
+# Nothing here changes how ModGate itself runs: no ModGate component ever runs as root.
+set -euo pipefail
+
+PRINT=0
+YES=0
+STAGES=()
+for arg in "$@"; do
+  case "$arg" in
+    --print) PRINT=1 ;;
+    --yes) YES=1 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) STAGES+=("$arg") ;;
+  esac
+done
+[ ${#STAGES[@]} -gt 0 ] || STAGES=(runsc dirs)
+
+if [ "$PRINT" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
+  echo "error: run with sudo (or use --print to only show what would happen)" >&2
+  exit 1
+fi
+
+KEYRING=/usr/share/keyrings/gvisor-archive-keyring.gpg
+LISTFILE=/etc/apt/sources.list.d/gvisor.list
+STATE_DIR=/var/lib/modgate
+CONF_DIR=/etc/modgate
+
+# step "<what it does>" "<one shell command, fixed text, shown exactly as it runs>"
+step() {
+  printf '\n-- %s\n   $ %s\n' "$1" "$2"
+  [ "$PRINT" -eq 1 ] && return 0
+  if [ "$YES" -eq 0 ]; then
+    read -r -p "   run this? [y/N] " ans
+    [ "$ans" = "y" ] || { echo "   not run; stopping because later steps depend on it" >&2; exit 1; }
+  fi
+  bash -c "$2"
+}
+
+stage_runsc() {
+  echo "== runsc: install gVisor from https://gvisor.dev/docs/user_guide/install/"
+  step "apt prerequisites for a signed third-party repository" \
+    "apt-get install -y apt-transport-https ca-certificates curl gnupg"
+  step "fetch the repository signing key (the next step prints its fingerprint for you to check)" \
+    "curl -fsSL https://gvisor.dev/archive.key | gpg --dearmor -o $KEYRING"
+  step "show the key fingerprint (compare with the gVisor install page)" \
+    "gpg --show-keys --with-fingerprint $KEYRING"
+  step "register the repository (release channel), trusted only through that key" \
+    "echo \"deb [arch=\$(dpkg --print-architecture) signed-by=$KEYRING] https://storage.googleapis.com/gvisor/releases release main\" > $LISTFILE"
+  step "refresh package lists and install runsc" \
+    "apt-get update && apt-get install -y runsc"
+  step "record the installed version; every sandbox result carries it too" \
+    "install -d -m 0700 $STATE_DIR && { dpkg -l runsc; runsc --version; } > $STATE_DIR/runsc-version.txt && cat $STATE_DIR/runsc-version.txt"
+}
+
+stage_dirs() {
+  echo "== dirs: root-owned working directories (sandbox jobs are created and removed here)"
+  step "state and job directories, readable only by root" \
+    "install -d -m 0700 -o root -g root $STATE_DIR $STATE_DIR/jobs"
+  step "configuration directory" \
+    "install -d -m 0755 -o root -g root $CONF_DIR"
+}
+
+for s in "${STAGES[@]}"; do
+  case "$s" in
+    runsc) stage_runsc ;;
+    dirs) stage_dirs ;;
+    *) echo "error: unknown stage '$s'" >&2; exit 1 ;;
+  esac
+done
+echo
+echo "done."
