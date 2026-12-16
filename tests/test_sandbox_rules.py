@@ -96,3 +96,12 @@ def test_report_outcomes():
     assert rules.report_signals({"timed_out": True, "timeout_s": 5}, None, "m", "convert")[0].kind == "timeout"
     assert rules.report_signals(r, {"status": "guest_error"}, "m", "convert")[0].severity == Severity.ERROR
     assert rules.report_signals(r, {"status": "something_new"}, "m", "convert")[0].severity == Severity.ERROR
+
+
+def test_real_exec_line_is_critical():
+    text = (Path(__file__).parent / "fixtures" / "gvisor" / "exec_clone_strace.log").read_text(encoding="utf-8")
+    s = rules.behaviour_signals(strace.parse(text), "m.bin")
+    ex = [x for x in s if x.kind == "exec"]
+    assert len(ex) == 1 and ex[0].severity == Severity.CRITICAL and ex[0].evidence["path"] == "/usr/bin/true"
+    assert ex[0].evidence["outcome"] == "succeeded"
+    assert not [x for x in s if x.severity == Severity.ERROR]      # forks and threads are not findings

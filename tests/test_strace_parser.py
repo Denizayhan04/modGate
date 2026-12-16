@@ -77,3 +77,25 @@ def test_cut_off_openat_line_is_kept_with_unknown_result():
     (cut,) = [c for c in t.calls if c.ret is None]
     assert cut.name == "openat" and cut.path == "/opt/modgate-guest/python/bin/python3.12"
     assert cut.failed is None
+
+
+EXEC = Path(__file__).parent / "fixtures" / "gvisor" / "exec_clone_strace.log"
+
+
+def exec_trace():
+    return strace.parse(EXEC.read_text(encoding="utf-8"))
+
+
+def test_real_exec_and_clone_lines_parse():
+    t = exec_trace()
+    assert t.unparsed == []
+    (ex,) = [c for c in t.calls if c.name == "execve"]
+    assert ex.path == "/usr/bin/true" and ex.ret == 0 and ex.tid == 2 and ex.tgid == 2
+    assert any(c.name == "vfork" for c in t.calls)
+    assert [c for c in t.calls if c.name == "clone" and c.ret and c.ret > 0]
+
+
+def test_exit_group_has_an_exit_line_too():
+    t = exec_trace()
+    (eg,) = [c for c in t.calls if c.name == "exit_group"]
+    assert eg.ret == 0 and eg.comm == "true"

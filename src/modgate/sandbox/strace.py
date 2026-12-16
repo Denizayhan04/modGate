@@ -5,8 +5,8 @@ The format was taken from real ``runsc release-20261207.4`` output (tests/fixtur
     I1216 23:19:50.875662  1 strace.go:568] [   1:   1] python3.12 E connect(0x3 socket:[1], 0x7eb {...}, 0x10)
     I1216 23:19:50.875695  1 strace.go:606] [   1:   1] python3.12 X connect(..same..) = -1 errno=101 (network ..)
 
-``E`` is the syscall entry, ``X`` its exit (a syscall that never returns, such as exit_group
-or a successful execve in a killed container, has an ``E`` with no ``X``). The line format is
+``E`` is the syscall entry, ``X`` its exit (``exit_group`` also gets an ``X`` with ``= 0``). An
+entry that has no exit at all is possible when the container is killed mid-call. The line format is
 a debug log, not an API: any line that mentions ``strace.go`` but does not parse is counted and
 returned, so the caller can fail closed instead of silently seeing fewer events.
 

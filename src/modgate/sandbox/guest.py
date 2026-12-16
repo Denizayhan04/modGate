@@ -159,7 +159,7 @@ def _first_line(path: str, key: str) -> str:
         return f"unreadable: {e.strerror}"
 
 
-def _pid_limit(limit: int = 400) -> int:
+def _pid_limit(limit: int = 40) -> int:
     """How many children can be created before fork fails (they sleep, then are killed)."""
     import signal
     kids = []
