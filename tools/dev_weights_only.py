@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -26,6 +27,16 @@ from modgate.store import Store
 from modgate.util import sha256_file
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def remove_tree(path: Path) -> None:
+    """Quarantine copies are read-only on purpose; make directories writable before deleting."""
+    for root, dirs, _ in os.walk(path):
+        os.chmod(root, 0o700)
+        for d in dirs:
+            if not os.path.islink(os.path.join(root, d)):
+                os.chmod(os.path.join(root, d), 0o700)
+    shutil.rmtree(path)
 
 
 def classify(report: dict | None) -> tuple[str, str]:
@@ -52,7 +63,7 @@ def main(argv=None) -> int:
     rows = [r for r in rows if r["label"] in args.labels and not (r.get("notes") or "").startswith("excluded:")]
     rows = rows[: args.limit] if args.limit else rows
     if args.store.exists():
-        shutil.rmtree(args.store)
+        remove_tree(args.store)
     backend, results = GVisorBackend(), []
     for i, row in enumerate(rows, 1):
         path = ROOT / row["path"]
