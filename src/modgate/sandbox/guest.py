@@ -195,7 +195,10 @@ def selftest(out_dir: str) -> dict:
     report["model_is_writable"] = _try(lambda: open("/input/model", "ab").close())
     report["env"] = sorted(os.environ)
     report["cgroup"] = _first_line("/proc/self/cgroup", "0::")
-    write_report(out_dir, report)               # kept even if the probes below kill the container
+    report["exec_true"] = _try(lambda: __import__("subprocess").run(["/usr/bin/true"], check=True, timeout=10))
+    report["mkdir_tmp"] = _try(lambda: (os.mkdir("/tmp/probe-dir"), os.rmdir("/tmp/probe-dir")))
+    report["pids_created_before_failure"] = _pid_limit()
+    write_report(out_dir, report)               # kept even if the memory probe below kills the container
     chunks, mb = [], 0
     try:
         while mb < 2560:                        # the limit is 2048 MiB
@@ -205,7 +208,6 @@ def selftest(out_dir: str) -> dict:
         pass
     report["memory_allocated_mb"] = mb
     del chunks
-    report["pids_created_before_failure"] = _pid_limit()
     return report
 
 
