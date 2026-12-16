@@ -35,3 +35,10 @@ def test_wrapper_stage_shows_the_sudoers_rule_and_validates_it():
     assert "NOPASSWD: /usr/local/sbin/modgate-sandbox-run" in r.stdout
     assert "visudo -cf" in r.stdout and 'allowed_roots": ["/data/store"]' in r.stdout
     assert "ALL=(root)" in r.stdout and "ALL=(ALL)" not in r.stdout
+
+
+def test_rootfs_stage_is_root_owned_and_verified_against_the_manifest():
+    r = run("--print", "rootfs")
+    assert r.returncode == 0, r.stderr
+    assert "chown -R -h root:root /var/lib/modgate/rootfs.new" in r.stdout
+    assert "sha256sum --quiet -c opt/modgate-guest/MANIFEST.sha256" in r.stdout

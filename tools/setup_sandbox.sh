@@ -11,6 +11,8 @@
 # Stages (default: all that exist, in this order):
 #   runsc   install gVisor (runsc) from the official apt repository and record its version
 #   dirs    create the root-owned directories the sandbox wrapper uses
+#   rootfs  copy the guest tree built by tools/build_guest.sh to /var/lib/modgate/rootfs as a
+#           root-owned tree (replaces an older one) and verify it against its manifest
 #   wrapper install /usr/local/sbin/modgate-sandbox-run, /etc/modgate/sandbox.conf and the
 #           sudoers rule for the invoking user (validated with visudo before it is installed)
 #
@@ -32,7 +34,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ ${#STAGES[@]} -gt 0 ] || STAGES=(runsc dirs wrapper)
+[ ${#STAGES[@]} -gt 0 ] || STAGES=(runsc dirs rootfs wrapper)
 
 if [ "$PRINT" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
   echo "error: run with sudo (or use --print to only show what would happen)" >&2
@@ -82,6 +84,21 @@ stage_dirs() {
     "install -d -m 0755 -o root -g root $CONF_DIR"
 }
 
+stage_rootfs() {
+  echo "== rootfs: the guest's file system (Python + torch). Root-owned so the guest can never alter it"
+  local src="$REPO/build/guest"
+  [ "$PRINT" -eq 1 ] || [ -x "$src/opt/modgate-guest/python/bin/python3.12" ] \
+    || { echo "error: $src is missing; run tools/build_guest.sh first (no root needed)" >&2; exit 1; }
+  step "copy the built tree next to the final location" \
+    "rm -rf $STATE_DIR/rootfs.new && cp -a $src $STATE_DIR/rootfs.new"
+  step "make everything root-owned and not writable by anyone else (symlinks are not followed)" \
+    "chown -R -h root:root $STATE_DIR/rootfs.new && chmod -R go-w $STATE_DIR/rootfs.new && chmod 1777 $STATE_DIR/rootfs.new/tmp"
+  step "switch to the new tree and remove the old one" \
+    "{ [ ! -e $STATE_DIR/rootfs ] || mv $STATE_DIR/rootfs $STATE_DIR/rootfs.old; } && mv $STATE_DIR/rootfs.new $STATE_DIR/rootfs && rm -rf $STATE_DIR/rootfs.old"
+  step "verify the copied files against the manifest written at build time" \
+    "cd $STATE_DIR/rootfs && sha256sum --quiet -c opt/modgate-guest/MANIFEST.sha256 && echo manifest ok"
+}
+
 stage_wrapper() {
   echo "== wrapper: the only root-owned piece; ModGate itself never runs as root"
   [ "$CALLER" != root ] || { echo "error: run through sudo from your own account, not as root" >&2; exit 1; }
@@ -99,6 +116,7 @@ for s in "${STAGES[@]}"; do
   case "$s" in
     runsc) stage_runsc ;;
     dirs) stage_dirs ;;
+    rootfs) stage_rootfs ;;
     wrapper) stage_wrapper ;;
     *) echo "error: unknown stage '$s'" >&2; exit 1 ;;
   esac

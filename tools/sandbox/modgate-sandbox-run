@@ -45,7 +45,7 @@ DPKG_QUERY = "/usr/bin/dpkg-query"
 RUNSC_ROOT = "/run/modgate-runsc"
 
 GUEST_UID = GUEST_GID = 65534
-GUEST_PYTHON = "/opt/modgate-guest/venv/bin/python"
+GUEST_PYTHON = "/opt/modgate-guest/python/bin/python3.12"
 GUEST_SCRIPT = "/opt/modgate-guest/guest.py"
 MODES = {
     # mode -> output names that may be copied back and their size caps

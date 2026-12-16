@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Build the guest root file system for the sandbox in ./build/guest (no root needed).
+# It holds a relocatable CPython 3.12 (from uv), the hash-pinned CPU-only torch stack from
+# tools/requirements-guest.txt, and src/modgate/sandbox/guest.py. Installing it as a
+# root-owned tree is a separate, sudo step: tools/setup_sandbox.sh rootfs
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$REPO/build/guest}"
+UV="$REPO/.venv/bin/uv"
+PYDIR="$(ls -d "$HOME"/.local/share/uv/python/cpython-3.12.*-linux-x86_64-gnu/ | sort | tail -1)"
+[ -x "$PYDIR/bin/python3.12" ] || { echo "error: no uv-managed Python 3.12 (run: $UV python install 3.12)" >&2; exit 1; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/opt/modgate-guest" "$OUT"/{proc,tmp,usr,input,output,dev,etc,home/sandbox}
+cp -a "$PYDIR" "$OUT/opt/modgate-guest/python"
+"$UV" pip install --python "$OUT/opt/modgate-guest/python/bin/python3.12" \
+  --target "$OUT/opt/modgate-guest/site" --require-hashes --no-deps --compile-bytecode \
+  --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
+  --index-strategy unsafe-first-match -r "$REPO/tools/requirements-guest.txt"
+cp "$REPO/src/modgate/sandbox/guest.py" "$OUT/opt/modgate-guest/guest.py"
+ln -s usr/lib "$OUT/lib"; ln -s usr/lib64 "$OUT/lib64"; ln -s usr/bin "$OUT/bin"
+printf 'sandbox:x:65534:65534:sandbox:/home/sandbox:/usr/sbin/nologin\n' > "$OUT/etc/passwd"
+printf 'sandbox:x:65534:\n' > "$OUT/etc/group"
+chmod 1777 "$OUT/tmp"
+( cd "$OUT" && find opt etc -type f -print0 | sort -z | xargs -0 sha256sum > opt/modgate-guest/MANIFEST.sha256 )
+echo "built $OUT ($(du -sh "$OUT" | cut -f1)); files hashed in opt/modgate-guest/MANIFEST.sha256"
