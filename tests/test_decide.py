@@ -316,3 +316,23 @@ def test_use_observe_must_be_boolean(tmp_path):
     path.write_text(json.dumps(bad))
     with pytest.raises(PolicyError):
         load_policy(path)
+
+
+# --- protocol 0 canary disguised as a text file must go through the scan, never ACCEPT ---------------------
+
+@pytest.mark.parametrize("name", ["config.json", "vocab.txt", "README.md"])
+def test_disguised_protocol0_canary_is_rejected_not_accepted(tmp_path, gate, name):
+    path = write_canary_pickle(tmp_path / name, b"cos\nsystem\n(S'echo MODGATE_CANARY'\ntR.")
+    iid = scanned(gate, path)
+    store, reg, audit = gate
+    assert reg.files(iid)[0]["format"] == "pickle"
+    d = decide(store, reg, audit, iid, policy=load_policy())
+    assert d.verdict is Verdict.REJECT and d.files[0].block_hash
+
+
+def test_harmless_json_is_still_accepted(tmp_path, gate):
+    path = tmp_path / "config.json"
+    path.write_text('{"model_type": "bert"}')
+    iid = scanned(gate, path)
+    store, reg, audit = gate
+    assert decide(store, reg, audit, iid, policy=load_policy()).verdict is Verdict.ACCEPT

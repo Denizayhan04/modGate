@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import codecs
 import json
+import pickletools
+import re
 import struct
 import zipfile
 from dataclasses import dataclass
@@ -84,6 +86,10 @@ EXPECTED_BY_EXT = {
 
 SAFETENSORS_MAX_HEADER = 100 * 1024 * 1024
 TEXT_SNIFF_BYTES = 64 * 1024
+PICKLE_SNIFF_LIMIT = 64 * 1024 * 1024   # bytes the opcode parser may read from one "text" file
+# Opcodes that can import, call or construct something while the stream is being loaded.
+CODE_OPCODES = frozenset({"GLOBAL", "STACK_GLOBAL", "INST", "OBJ", "REDUCE", "BUILD", "NEWOBJ", "NEWOBJ_EX",
+                          "EXT1", "EXT2", "EXT4", "PERSID", "BINPERSID"})
 
 
 @dataclass(frozen=True)
@@ -152,9 +158,97 @@ def _detect_content(path: Path, head: bytes, size: int) -> Detection:
         return Detection(Format.TF_SAVEDMODEL, BASE_RISK[Format.TF_SAVEDMODEL])
 
     if suffix in TEXT_EXTS and _is_utf8(path):
+        # Protocol 0/1 pickles have no magic number and are plain ASCII, so they pass for text.
+        if looks_like_pickle(path):
+            return Detection(Format.PICKLE, Risk.HIGH,
+                             f"pickle opcode stream disguised with a text extension ({suffix})")
         return Detection(Format.TEXT, Risk.LOW)
 
     return Detection(Format.UNKNOWN, Risk.UNKNOWN)
+
+
+class _PickleSniffLimit(Exception):
+    pass
+
+
+class _Limited:
+    """File wrapper for pickletools.genops that stops reading after ``limit`` bytes."""
+
+    def __init__(self, f, limit: int):
+        self.f, self.left = f, limit
+
+    def _take(self, data: bytes) -> bytes:
+        self.left -= len(data)
+        if self.left < 0:
+            raise _PickleSniffLimit
+        return data
+
+    def read(self, n: int = -1) -> bytes:
+        return self._take(self.f.read(n if n >= 0 else self.left + 1))
+
+    def readline(self, n: int = -1) -> bytes:
+        return self._take(self.f.readline(n if n >= 0 else self.left + 1))
+
+    def seek(self, *a):
+        return self.f.seek(*a)
+
+    def tell(self) -> int:
+        return self.f.tell()
+
+
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
+_MARK_USERS = ("markobject",)
+
+
+def looks_like_pickle(path: Path) -> bool:
+    """True if the file starts like a pickle opcode stream (bytes are parsed, nothing is loaded).
+
+    The stream is replayed on a model of the unpickler's stack (stack height, MARKs, memo, GLOBAL names that
+    are valid identifiers), because ASCII text happens to spell valid opcodes ("hello" is BINGET, LIST, LIST,
+    OBJ). It counts as a pickle when it reaches STOP in a consistent state with at least one opcode before it,
+    or when a code-capable opcode (GLOBAL, REDUCE, BUILD, ...) ran with a consistent stack before the stream
+    broke: Unpickler executes as it reads, so a payload followed by garbage or a missing STOP still fires.
+    Reaching the read limit on a still-consistent stream counts as a pickle (fail closed). A lone STOP, JSON,
+    prose and CSV are not pickles. Streams that only build data (no code-capable opcode) are still reported
+    as pickles when complete, because the instruction is: a valid pickle stream is never "text".
+    """
+    height, marks, memo, ops, code_ok = 0, [], set(), 0, False
+    try:
+        with path.open("rb") as f:
+            for op, arg, _pos in pickletools.genops(_Limited(f, PICKLE_SNIFF_LIMIT)):
+                if op.name == "STOP":
+                    return (ops > 0 and height >= 1) or code_ok
+                before, after = op.stack_before, op.stack_after
+                if op.name in ("GLOBAL", "INST"):
+                    parts = str(arg).split(" ", 1)
+                    if len(parts) != 2 or not all(_IDENT.fullmatch(x) for x in parts):
+                        return code_ok          # find_class would fail: nothing runs
+                if op.name in ("GET", "BINGET", "LONG_BINGET") and arg not in memo:
+                    return code_ok              # KeyError in the unpickler
+                if pickletools.markobject in before:
+                    below = before.index(pickletools.markobject)
+                    if not marks or marks[-1] < below:
+                        return code_ok          # "could not find MARK"
+                    height = marks.pop() - below + len(after)
+                elif op.name == "MARK":
+                    marks.append(height)
+                elif op.name == "POP" and marks and marks[-1] == height:
+                    marks.pop()                 # POP on top of a MARK removes the mark
+                else:
+                    if height < len(before):
+                        return code_ok          # stack underflow
+                    height += len(after) - len(before)
+                if op.name in ("PUT", "BINPUT", "LONG_BINPUT"):
+                    memo.add(arg)
+                elif op.name == "MEMOIZE":
+                    memo.add(len(memo))
+                ops += 1
+                code_ok = code_ok or op.name in CODE_OPCODES
+        return code_ok
+    except _PickleSniffLimit:
+        return True
+    except Exception:                           # unknown opcode, exhausted stream, bad argument, ...
+        return code_ok
 
 
 def _is_tar(path: Path) -> bool:

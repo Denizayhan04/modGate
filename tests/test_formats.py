@@ -6,6 +6,7 @@ import tarfile
 import pytest
 from conftest import make_pickle, make_safetensors, make_torch_zip
 
+from modgate import formats
 from modgate.formats import Format, Risk, detect
 
 
@@ -78,3 +79,82 @@ def test_pickle_with_protocol_header_wins_over_ustar_bytes(tmp_path):
     p = tmp_path / "w.pkl"
     p.write_bytes(b"\x80\x02" + b"A" * 255 + b"ustar" + b".")
     assert detect(p).format is Format.PICKLE
+
+
+# --- protocol 0/1 pickles disguised with a text extension -----------------------------------------------
+# Canary payloads only (test-samples skill): they would run `echo MODGATE_CANARY`; nothing here loads them.
+
+CANARY_P0 = b"cos\nsystem\n(S'echo MODGATE_CANARY'\ntR."          # protocol 0, no magic number
+CANARY_NO_STOP = b"cos\nsystem\n(S'echo MODGATE_CANARY'\ntR"       # payload fires on load, STOP missing
+CANARY_GARBAGE = CANARY_P0[:-1] + b"\n not a pickle at all"       # payload, then junk (still ASCII)
+DATA_ONLY_P0 = b"(lp0\nI1\naI2\na."                                # protocol 0 list [1, 2], no code opcode
+
+
+@pytest.mark.parametrize("ext", [".json", ".txt", ".md", ".yaml", ".csv", ".jinja"])
+def test_protocol0_canary_with_text_extension_is_a_pickle(tmp_path, ext):
+    p = tmp_path / f"config{ext}"
+    p.write_bytes(CANARY_P0)
+    d = detect(p)
+    assert d.format is Format.PICKLE and d.risk is Risk.HIGH and "disguised" in d.note
+
+
+@pytest.mark.parametrize("payload", [CANARY_NO_STOP, CANARY_GARBAGE], ids=["no_stop", "trailing_garbage"])
+def test_payload_without_clean_end_is_still_a_pickle(tmp_path, payload):
+    p = tmp_path / "vocab.txt"
+    p.write_bytes(payload)
+    assert detect(p).format is Format.PICKLE
+
+
+def test_data_only_protocol0_stream_is_conservatively_a_pickle(tmp_path):
+    p = tmp_path / "list.json"
+    p.write_bytes(DATA_ONLY_P0)
+    assert detect(p).format is Format.PICKLE
+
+
+@pytest.mark.parametrize("name,content", [
+    ("config.json", b'{"model_type": "bert", "layers": [1, 2, 3]}'),
+    ("README.md", b"# Title\n\nSome text. (With parentheses) and numbers 1 2 3.\n"),
+    ("vocab.txt", b"hello\nworld\n[PAD]\n"),
+    ("table.csv", b"1,2,3\n4,5,6\n"),
+    ("tmpl.jinja", b"{% for x in y %}{{ x }}{% endfor %}"),
+    ("empty.txt", b""),
+    ("dots.txt", b"..."),
+    ("hello.txt", b"hello world\nloop over all\n"),            # h,l,l,o spell valid opcodes, stack says no
+    ("cache.yaml", b"cache: true\ncontext: 4096\n"),           # starts with GLOBAL's letter, names are not identifiers
+    ("notes.md", b"class Foo\nbar baz\n"),
+    ("dict.txt", b"}\n"),                                        # EMPTY_DICT then junk, no code opcode, no STOP
+    ("cfg.yaml", b"a: 1\nb: [1, 2]\n"),
+])
+def test_ordinary_text_stays_text(tmp_path, name, content):
+    p = tmp_path / name
+    p.write_bytes(content)
+    assert detect(p).format is Format.TEXT
+
+
+def test_large_text_file_is_read_only_as_far_as_needed(tmp_path):
+    p = tmp_path / "big.txt"
+    p.write_bytes(b"word " * 2_000_000)                      # ~10 MB, first byte is not an opcode
+    assert detect(p).format is Format.TEXT
+
+
+def test_read_limit_reached_on_a_valid_stream_fails_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(formats, "PICKLE_SNIFF_LIMIT", 1024)
+    p = tmp_path / "long.txt"
+    p.write_bytes(b"(" * 4096)                               # endless MARKs: valid so far, no verdict possible
+    assert detect(p).format is Format.PICKLE
+
+
+def test_stack_discipline_is_what_separates_text_from_a_payload(tmp_path):
+    ok = tmp_path / "a.txt"
+    ok.write_bytes(b"cos\nsystem\n(S'x'\ntR\nnot a pickle")        # GLOBAL, MARK, STRING, TUPLE, REDUCE ran
+    assert detect(ok).format is Format.PICKLE
+    no_mark = tmp_path / "b.txt"
+    no_mark.write_bytes(b"S'x'\no junk")                         # OBJ without a MARK: the unpickler raises
+    assert detect(no_mark).format is Format.TEXT
+
+
+def test_looks_like_pickle_never_executes_anything(tmp_path):
+    marker = tmp_path / "marker"
+    p = tmp_path / "x.txt"
+    p.write_bytes(b"cbuiltins\nopen\n(S'" + str(marker).encode() + b"'\nS'w'\ntR.")
+    assert formats.looks_like_pickle(p) and not marker.exists()

@@ -286,8 +286,13 @@ incelenen her dosya için `INFO observed`, aşama sonunda `INFO stage_complete`.
 `blocked_files` tablosuna yazar; hata veya zaman aşımı yüzünden reddedilen dosyalar ve aynı paketteki diğer
 dosyalar engellenmez. Elle `modgate reject` ise paketin bütün dosyalarını engeller.
 
-**Bilinen sınırlama.** Protokol 0/1 bir pickle metin uzantısıyla (`.json`, `.txt`) gelirse `text` sayılır,
-taranmaz ve `ACCEPT` alır.
+**Metin kılığındaki pickle.** Protokol 0/1 pickle'ların sihirli sayısı yoktur ve düz ASCII'dir; `.json`,
+`.txt` vb. uzantıyla gelirse eskiden `text` sayılıp taranmadan `ACCEPT` alıyordu. `formats.py` artık `text`
+demeden önce içeriği `pickletools.genops` ile ayrıştırır (yalnızca bayt okur): akış STOP'a kadar geçerliyse ya da
+ilk ayrıştırma hatasından önce kod çalıştırabilen bir opcode (`GLOBAL`, `REDUCE`, `BUILD`, ...) görülmüşse dosya
+`pickle` (risk high) olur. İkinci koşul gereklidir: `Unpickler` yükü akış sürerken çalıştırır, sona çöp eklemek
+ya da STOP'u silmek onu etkisiz kılmaz. JSON, düzyazı ve CSV ilk karakterlerinde hata verir, `text` kalır. Okuma
+64 MiB ile sınırlıdır; sınıra geçerli akışla ulaşılırsa dosya pickle sayılır (fail-closed).
 
 ## Sandbox aşaması (`sandbox/`)
 
