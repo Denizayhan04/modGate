@@ -5,6 +5,10 @@ data/*
 !data/dev/
 data/dev/*
 !data/dev/MANIFEST.tsv
+!data/interim/
+data/interim/*
+!data/interim/MANIFEST.tsv
+!data/interim/SELECTION.md
 tools/venvs/
 .DS_Store
 *.egg-info/
