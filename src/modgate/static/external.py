@@ -51,6 +51,14 @@ class Target:
 
 
 @dataclass
+class RawOutcome:
+    """What a plain invocation of the tool did: only the exit code and timing, nothing is interpreted."""
+    status: str                # "ok" | "timeout" | "not_installed" | "spawn_failed"
+    exit_code: int | None
+    duration_ms: int
+
+
+@dataclass
 class RunResult:
     exit_code: int
     stdout: str
@@ -204,6 +212,30 @@ class ExternalScanner:
             return [self.error(rel, "parse_exception", exit_code=run.exit_code,
                                exception=f"{type(e).__name__}: {e}",
                                stderr_tail=tail(run.stderr), **extra)]
+
+    # --- vanilla invocation (benchmark baseline) -------------------------------
+
+    def raw_run(self, path: Path) -> RawOutcome:
+        """Run the tool exactly as a user would: original file name, the tool's own command line, no wrapper
+        interpretation of its output. Used by ``modgate bench`` for the "vanilla scanner" rows; the wrapper's
+        ``prepare`` hook (zip unpacking, ...) is deliberately not used."""
+        t0 = time.monotonic()
+        if not self.binary().is_file():
+            return RawOutcome("not_installed", None, 0)
+        with tempfile.TemporaryDirectory(prefix=f"modgate-{self.name}-raw-") as td:
+            work = Path(td)
+            home = work / "home"
+            home.mkdir()
+            (tgt,) = ExternalScanner.prepare(self, path, work, None)
+            report = work / "report-raw.json" if self.uses_report_file else None
+            try:
+                r = subprocess.run(self.build_command(tgt.path, report), capture_output=True, timeout=self.timeout,
+                                   check=False, cwd=work, env=self.env(home), stdin=subprocess.DEVNULL)
+            except subprocess.TimeoutExpired:
+                return RawOutcome("timeout", None, int((time.monotonic() - t0) * 1000))
+            except OSError:
+                return RawOutcome("spawn_failed", None, int((time.monotonic() - t0) * 1000))
+        return RawOutcome("ok", r.returncode, int((time.monotonic() - t0) * 1000))
 
     # --- helpers for parsers --------------------------------------------------
 

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from modgate import signals
 from modgate.audit import AuditLog
+from modgate.bench.metrics import BY_MODE, DETECTED, FAIL_CLOSED, corrected_label, outcome  # noqa: F401
 from modgate.decide import Verdict, evaluate, load_policy
 from modgate.intake import intake
 from modgate.registry import Registry
@@ -34,29 +35,8 @@ POLICIES = {
     "static_only/REJECT": {"mode": "static_only", "static_only_needs_dynamic": "REJECT"},
     "static_only/CONVERT_ONLY": {"mode": "static_only", "static_only_needs_dynamic": "CONVERT_ONLY"},
 }
-# REJECT is split: "detected" = CRITICAL from a source with reject authority (opcode, sandbox);
-# "fail-closed" = refused without a detection (error, no coverage, out-of-scope format, anomaly);
-# "by-mode" = only the static_only substitution for NEEDS_DYNAMIC.
-DETECTED, FAIL_CLOSED, BY_MODE = "REJ:detected", "REJ:fail-closed", "REJ:by-mode"
 COLUMNS = [DETECTED, FAIL_CLOSED, BY_MODE, Verdict.NEEDS_DYNAMIC.value, Verdict.CONVERT_ONLY.value,
            Verdict.ACCEPT.value]
-
-
-def outcome(decision) -> str:
-    """The table column of a single-file decision."""
-    if decision.verdict is not Verdict.REJECT:
-        return decision.verdict.value
-    if any(f.block_hash for f in decision.files):       # set exactly for authoritative CRITICAL
-        return DETECTED
-    if not decision.reasons and all("static_only mode" in f.reasons for f in decision.files):
-        return BY_MODE
-    return FAIL_CLOSED
-
-
-def corrected_label(row: dict) -> str:
-    """The proposed label of a disputed row, else the original one."""
-    dispute = (row.get("label_dispute") or "").strip()
-    return dispute.partition(":")[0].strip() if dispute else row["label"]
 
 
 def table(results: list[dict], policy: str, label_key: str) -> str:

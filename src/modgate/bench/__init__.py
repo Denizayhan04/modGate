@@ -1,0 +1,245 @@
+"""Benchmark mode: ModGate (static_only, full) next to the four scanners run vanilla, on a labelled dataset.
+
+``modgate bench --dataset <dir>`` reads ``<dir>/MANIFEST.tsv`` (columns sha256, label, source, path, notes,
+label_dispute), puts each file into a throwaway store, and measures:
+
+* ``modgate:static_only`` and ``modgate:full``: the whole static stage (five analyzers, names normalized) and, for
+  ``full``, the gVisor convert run (``--sandbox``). Positive = not released (anything but ACCEPT / CONVERT_ONLY).
+  A malicious file counts as *detected* only when a source with reject authority found it; a refusal caused by an
+  error, missing coverage or the static_only substitution is a *fail-closed* reject.
+* ``picklescan``, ``modelscan``, ``fickling``, ``modelaudit``: the tool's own command line on the original file name
+  (``--no-normalize``, no wrapper interpretation). Exit code 1 = finding = positive; 0 = clean; anything else (error,
+  timeout, nothing scanned) = no result, counted as not positive and not covered.
+
+Final sets (``data/heldout``, ``data/interim``) are refused unless ``--final`` is given **and** policy.json says
+``"frozen": true``. Every result file records versions, settings, policy hash, git commit and dataset hash.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from ..audit import AuditLog
+from ..decide import evaluate, load_policy
+from ..decide.policy import DEFAULT_PATH as POLICY_PATH
+from ..intake import intake
+from ..registry import Registry
+from ..sandbox.base import SandboxBackend
+from ..sandbox.stage import run_stage
+from ..signals import load_with_stage
+from ..static.runner import default_analyzers, scan
+from ..store import Store
+from ..util import sha256_file, utcnow_iso
+from .metrics import Observation, corrected_label, modgate_observation, summarize, table, vanilla_observation
+
+__all__ = ["BenchError", "run_bench", "check_dataset_allowed", "write_results", "render", "SYSTEMS", "VANILLA"]
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+VANILLA = ("picklescan", "modelscan", "fickling", "modelaudit")
+SYSTEMS = ("modgate:static_only", "modgate:full") + VANILLA
+FINAL_SETS = ("heldout", "interim")           # data/<name>: run once, after the freeze
+DYNAMIC_STAGES = {"sandbox", "observe"}
+
+
+class BenchError(Exception):
+    pass
+
+
+def check_dataset_allowed(dataset: Path, final: bool, policy_path: Path = POLICY_PATH) -> None:
+    """Rule 2 of CLAUDE.md: the held-out set and the interim set are only run after the rules are frozen."""
+    parts = Path(dataset).resolve().parts
+    is_final = any(n in parts[i + 1:i + 2] for i, p in enumerate(parts) if p == "data" for n in FINAL_SETS)
+    if not is_final:
+        return
+    frozen = bool(json.loads(Path(policy_path).read_text(encoding="utf-8")).get("frozen"))
+    if not (final and frozen):
+        raise BenchError(
+            f"{dataset} is a final test set: it needs --final and a policy.json with \"frozen\": true "
+            f"(frozen={frozen}, --final={final}); refusing to read it")
+
+
+def _git() -> dict:
+    def run(*a):
+        r = subprocess.run(["git", *a], capture_output=True, text=True, cwd=REPO_ROOT, check=False)
+        return r.stdout.strip() if r.returncode == 0 else None
+    return {"commit": run("rev-parse", "HEAD"), "dirty": bool(run("status", "--porcelain"))}
+
+
+def _rmtree(path: Path) -> None:
+    for p in (path, *path.rglob("*")):
+        if p.is_dir() and not p.is_symlink():
+            p.chmod(0o700)
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def load_manifest(dataset: Path) -> tuple[Path, list[dict]]:
+    mf = Path(dataset) / "MANIFEST.tsv"
+    if not mf.is_file():
+        raise BenchError(f"no MANIFEST.tsv in {dataset}")
+    with open(mf, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    rows = [r for r in rows if not (r.get("notes") or "").startswith("excluded:")]
+    for r in rows:
+        if r["label"] not in ("benign", "malicious"):
+            raise BenchError(f"unknown label {r['label']!r} for {r['path']}")
+    return mf, rows
+
+
+@dataclass
+class FileResult:
+    path: str
+    label: str
+    corrected_label: str
+    format: str
+    systems: dict[str, dict]
+
+
+def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: SandboxBackend | None = None,
+              analyzers=None, vanilla: dict | None = None, limit: int | None = None, final: bool = False,
+              sandbox_timeout: int = 120, log=print) -> dict:
+    check_dataset_allowed(dataset, final)
+    unknown = [s for s in systems if s not in SYSTEMS]
+    if unknown:
+        raise BenchError(f"unknown system(s): {', '.join(unknown)}; choose from {', '.join(SYSTEMS)}")
+    use_full = "modgate:full" in systems
+    if use_full and backend is None:
+        raise BenchError("modgate:full needs the sandbox (pass --sandbox); drop it from --systems to skip")
+    mf, rows = load_manifest(dataset)
+    if limit:
+        rows = rows[:limit]
+    analyzers = default_analyzers() if analyzers is None else analyzers
+    vanilla = vanilla if vanilla is not None else {n: cls() for n, cls in _vanilla_classes().items()}
+    pol_static = load_policy(mode="static_only")
+    pol_full = load_policy(mode="full")
+    results: list[FileResult] = []
+    root = Path(tempfile.mkdtemp(prefix="modgate-bench-"))
+    try:
+        for i, row in enumerate(rows, 1):
+            path = _resolve(dataset, row["path"])
+            if not path.is_file() or sha256_file(path) != row["sha256"].lower():
+                raise BenchError(f"missing or wrong hash: {row['path']} (fetch the dataset first)")
+            store = Store(root / str(i)).ensure()
+            reg, audit = Registry(store.db), AuditLog(store.audit)
+            try:
+                results.append(_one(store, reg, audit, path, row, systems, analyzers, vanilla, backend,
+                                    pol_static, pol_full, sandbox_timeout))
+            finally:
+                reg.close()
+                _rmtree(store.root)
+            r = results[-1]
+            log(f"[{i}/{len(rows)}] {r.label:<9} " + " ".join(
+                f"{n.split(':')[-1][:6]}={'P' if o['positive'] else '-'}" for n, o in r.systems.items())
+                + f"  {Path(row['path']).name}")
+    finally:
+        _rmtree(root)
+    return _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, pol_full, limit)
+
+
+def _vanilla_classes() -> dict:
+    from ..static.fickling import FicklingScanner
+    from ..static.modelaudit import ModelAuditScanner
+    from ..static.modelscan import ModelScanScanner
+    from ..static.picklescan import PickleScanScanner
+    return {"picklescan": PickleScanScanner, "modelscan": ModelScanScanner, "fickling": FicklingScanner,
+            "modelaudit": ModelAuditScanner}
+
+
+def _resolve(dataset: Path, rel: str) -> Path:
+    for base in (REPO_ROOT, Path(dataset).resolve().parents[1], Path(dataset).resolve()):
+        if (base / rel).is_file():
+            return base / rel
+    return REPO_ROOT / rel
+
+
+def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol_static, pol_full, sb_timeout):
+    iid = intake(store, reg, audit, path).id
+    f = reg.files(iid)[0]
+    out: dict[str, dict] = {}
+    t0 = time.monotonic()
+    scan(store, reg, audit, iid, analyzers=analyzers)
+    static_ms = int((time.monotonic() - t0) * 1000)
+    staged = load_with_stage(reg, iid)
+    static_staged = [(st, s) for st, s in staged if st not in DYNAMIC_STAGES]
+    if "modgate:static_only" in systems:
+        d = evaluate(reg.files(iid), static_staged, [], pol_static)
+        out["modgate:static_only"] = _obs(modgate_observation(d, static_ms), d.reasons + d.files[0].reasons)
+    if "modgate:full" in systems:
+        t1 = time.monotonic()
+        run_stage(store, reg, audit, iid, backend, mode="convert", timeout_s=sb_timeout)
+        total_ms = static_ms + int((time.monotonic() - t1) * 1000)
+        d = evaluate(reg.files(iid), load_with_stage(reg, iid), [], pol_full)
+        out["modgate:full"] = _obs(modgate_observation(d, total_ms), d.reasons + d.files[0].reasons)
+    quarantined = store.files_dir(iid) / f["path"]
+    for name in VANILLA:
+        if name in systems:
+            raw = vanilla[name].raw_run(quarantined)
+            out[name] = _obs(vanilla_observation(raw, raw.duration_ms), [])
+    return FileResult(row["path"], row["label"], corrected_label(row), f["format"], out)
+
+
+def _obs(o: Observation, reasons: list[str]) -> dict:
+    d = asdict(o)
+    if reasons:
+        d["reasons"] = reasons[:6]
+    return d
+
+
+def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, policy, limit) -> dict:
+    tables = {}
+    for key, title in (("label", "original labels"), ("corrected_label", "disputed labels corrected")):
+        tables[key] = {"title": title, "systems": {
+            s: summarize([(getattr(r, key), Observation(**{k: v for k, v in r.systems[s].items() if k != "reasons"}))
+                          for r in results]) for s in systems}}
+    return {
+        "meta": {
+            "created": utcnow_iso(), "dataset": str(dataset), "manifest_sha256": sha256_file(mf), "files": len(results),
+            "limit": limit, "git": _git(), "python": platform.python_version(), "platform": platform.platform(),
+            "policy": {"version": policy.version, "sha256": policy.sha256, "frozen": json.loads(
+                POLICY_PATH.read_text(encoding="utf-8")).get("frozen")},
+            "systems": list(systems),
+            "modgate_analyzers": {a.name: a.version() for a in analyzers},
+            "modgate_settings": {"normalize": True, "static_only_needs_dynamic": policy.static_only_needs_dynamic},
+            "vanilla": {n: {"version": vanilla[n].version(), "timeout_s": vanilla[n].timeout, "normalize": False,
+                            "positive_exit_code": 1,
+                            "command": vanilla[n].build_command(Path("<file>"), Path("<report>"))}
+                        for n in VANILLA if n in systems},
+            "sandbox": backend.describe() if backend is not None else None,
+        },
+        "tables": tables,
+        "files": [asdict(r) for r in results],
+    }
+
+
+def render(report: dict) -> str:
+    m = report["meta"]
+    out = [f"# modgate bench: {m['dataset']}", "",
+           f"{m['files']} files, git {str(m['git']['commit'])[:12]}{' (dirty)' if m['git']['dirty'] else ''}, "
+           f"policy {m['policy']['version']} {m['policy']['sha256'][:12]} (frozen: {m['policy']['frozen']}), "
+           f"manifest {m['manifest_sha256'][:12]}", "",
+           "Positive = malicious. ModGate: blocked = anything but ACCEPT/CONVERT_ONLY; vanilla tools: exit code 1.",
+           "TP detected = found by the tool; TP fail-closed = refused by an error, missing coverage or mode.", ""]
+    for key in ("label", "corrected_label"):
+        t = report["tables"][key]
+        if key == "corrected_label" and t == report["tables"]["label"]:
+            continue
+        out += [f"## {t['title']}", "", table(t["systems"]), ""]
+    out += ["## tool versions and settings", "", "```", json.dumps({k: m[k] for k in (
+        "modgate_analyzers", "modgate_settings", "vanilla", "sandbox")}, indent=1), "```", ""]
+    return "\n".join(out)
+
+
+def write_results(report: dict, out_dir: Path) -> tuple[Path, Path]:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    js, md = out_dir / "results.json", out_dir / "results.md"
+    js.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    md.write_text(render(report), encoding="utf-8")
+    return js, md
+

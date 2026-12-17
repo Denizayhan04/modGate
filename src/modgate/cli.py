@@ -238,6 +238,28 @@ def cmd_verify_signature(args) -> int:
     return EXIT_OK
 
 
+def cmd_bench(args) -> int:
+    from .bench import SYSTEMS, BenchError, render, run_bench, write_results
+    backend = None
+    if args.sandbox:
+        from .sandbox.gvisor import GVisorBackend
+        backend = GVisorBackend()
+    systems = tuple(args.systems.split(",")) if args.systems else tuple(
+        s for s in SYSTEMS if backend is not None or s != "modgate:full")
+    try:
+        report = run_bench(Path(args.dataset), systems=systems, backend=backend, limit=args.limit, final=args.final,
+                           sandbox_timeout=args.timeout)
+    except BenchError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    out = Path(args.out) if args.out else Path("bench-results") / (
+        f"{Path(args.dataset).resolve().name}-{report['meta']['created'].replace(':', '')}")
+    js, md = write_results(report, out)
+    print("\n" + render(report))
+    print(f"results: {js}\n         {md}")
+    return EXIT_OK
+
+
 def cmd_signals(args) -> int:
     _, reg, _ = _open(args.store)
     if reg.get(args.id) is None:
@@ -338,6 +360,17 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("convert", help="verify the stored safetensors conversion and move CONVERTING -> SIGNING")
     s.add_argument("id")
     s.set_defaults(func=cmd_convert)
+
+    s = sub.add_parser("bench", help="benchmark ModGate and the four scanners (vanilla) on a labelled dataset")
+    s.add_argument("--dataset", required=True, help="directory with MANIFEST.tsv (e.g. data/dev)")
+    s.add_argument("--out", help="result directory (default bench-results/<dataset>-<time>)")
+    s.add_argument("--systems", help="comma list: modgate:static_only,modgate:full,picklescan,modelscan,fickling,"
+                                     "modelaudit (default: all; modgate:full only with --sandbox)")
+    s.add_argument("--sandbox", action="store_true", help="also run the gVisor convert stage (modgate:full)")
+    s.add_argument("--timeout", type=int, default=120, help="per-file sandbox timeout in seconds")
+    s.add_argument("--limit", type=int, help="only the first N manifest rows")
+    s.add_argument("--final", action="store_true", help="allow a final test set (also needs policy frozen: true)")
+    s.set_defaults(func=cmd_bench)
 
     s = sub.add_parser("keygen", help="create the ECDSA P-256 signing key pair (default ~/.config/modgate/signing/)")
     s.add_argument("--key", help="private key path (public key: same name with .pub)")

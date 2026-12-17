@@ -1,0 +1,168 @@
+"""Benchmark mode: metric arithmetic, the final-set guard, and a run with fake tools (no scanner or sandbox needed)."""
+import json
+from pathlib import Path
+
+import pytest
+from conftest import make_pickle, make_safetensors
+from samplegen import write_canary_pickle
+from test_decide import analyzers
+from test_sandbox_stage import CONVERTED, WRAPPER, result
+
+from modgate import cli
+from modgate.bench import BenchError, check_dataset_allowed, render, run_bench, write_results
+from modgate.bench.metrics import Observation, percentile, summarize, table, timing, vanilla_observation
+from modgate.sandbox.base import FakeBackend
+from modgate.static.external import RawOutcome
+from modgate.util import sha256_file
+
+
+def obs(positive, detected=None, covered=True, ms=10):
+    return Observation(positive, positive if detected is None else detected, covered, ms)
+
+
+def test_confusion_counts_and_scores():
+    pairs = [("malicious", obs(True)), ("malicious", obs(True, detected=False)), ("malicious", obs(False)),
+             ("benign", obs(False)), ("benign", obs(False)), ("benign", obs(True, detected=False))]
+    s = summarize(pairs)
+    assert (s["TP"], s["TN"], s["FP"], s["FN"]) == (2, 2, 1, 1)
+    assert s["precision"] == pytest.approx(2 / 3) and s["recall"] == pytest.approx(2 / 3)
+    assert s["f1"] == pytest.approx(2 / 3)
+    assert (s["tp_detected"], s["tp_fail_closed"], s["fp_fail_closed"]) == (1, 1, 1)
+    assert s["recall_detect"] == pytest.approx(1 / 3)          # fail-closed refusals are not "found by the tool"
+
+
+def test_empty_classes_give_none_not_zero_division():
+    s = summarize([("benign", obs(False))])
+    assert s["precision"] is None and s["recall"] is None and s["f1"] is None and s["recall_detect"] is None
+    assert "| - |" in table({"x": s})
+
+
+def test_timing_uses_nearest_rank_percentile():
+    t = timing(list(range(1, 11)))
+    assert t == {"mean": 5.5, "median": 5.5, "p90": 9.0, "max": 10.0}
+    assert percentile([5], 0.9) == 5.0 and timing([])["max"] is None
+
+
+@pytest.mark.parametrize("raw,positive,covered", [
+    (RawOutcome("ok", 0, 1), False, True), (RawOutcome("ok", 1, 1), True, True),
+    (RawOutcome("ok", 2, 1), False, False), (RawOutcome("ok", 3, 1), False, False),
+    (RawOutcome("timeout", None, 1), False, False), (RawOutcome("not_installed", None, 0), False, False)])
+def test_vanilla_positive_is_the_finding_exit_code_only(raw, positive, covered):
+    o = vanilla_observation(raw, 1)
+    assert (o.positive, o.covered, o.detected) == (positive, covered, positive)
+
+
+def test_final_sets_need_the_flag_and_a_frozen_policy(tmp_path):
+    check_dataset_allowed(Path("data/dev"), False)                     # development data is always fine
+    for name in ("heldout", "interim"):
+        p = Path("/x/data") / name
+        with pytest.raises(BenchError, match="final test set"):
+            check_dataset_allowed(p, False)
+        pol = tmp_path / "policy.json"
+        pol.write_text(json.dumps({"frozen": False}))
+        with pytest.raises(BenchError):
+            check_dataset_allowed(p, True, pol)                        # flag but not frozen
+        pol.write_text(json.dumps({"frozen": True}))
+        with pytest.raises(BenchError):
+            check_dataset_allowed(p, False, pol)                       # frozen but no flag
+        check_dataset_allowed(p, True, pol)                            # both: allowed
+
+
+class FakeVanilla:
+    timeout = 1
+
+    def __init__(self, name, code):
+        self.name, self.code = name, code
+
+    def version(self):
+        return "9"
+
+    def build_command(self, target, report):
+        return [self.name, str(target)]
+
+    def raw_run(self, path):
+        return RawOutcome("ok", self.code(path), 7)
+
+
+def make_dataset(tmp_path):
+    d = tmp_path / "ds"
+    (d / "files").mkdir(parents=True)
+    rows = []
+    for name, label, maker in (("evil.pkl", "malicious", lambda p: write_canary_pickle(
+            p, b"\x80\x02cos\nsystem\n(S'echo MODGATE_CANARY'\ntR.")),
+            ("ok.pkl", "benign", make_pickle), ("w.safetensors", "benign", make_safetensors)):
+        p = maker(d / "files" / name)
+        rows.append(f"{sha256_file(p)}\t{label}\tsyn\t{p}\t\t")
+    (d / "MANIFEST.tsv").write_text("sha256\tlabel\tsource\tpath\tnotes\tlabel_dispute\n" + "\n".join(rows) + "\n")
+    return d
+
+
+def fake_vanilla():
+    flag = lambda path: 1 if "evil" in str(Path(path).resolve()) or path.stat().st_size < 60 else 0  # noqa: E731
+    return {n: FakeVanilla(n, flag) for n in ("picklescan", "modelscan", "fickling", "modelaudit")}
+
+
+def test_run_bench_static_only_and_vanilla(tmp_path):
+    d = make_dataset(tmp_path)
+    rep = run_bench(d, systems=("modgate:static_only", "picklescan", "modelaudit"), analyzers=analyzers(),
+                    vanilla=fake_vanilla(), log=lambda *_: None)
+    s = rep["tables"]["label"]["systems"]
+    assert rep["meta"]["files"] == 3 and set(s) == {"modgate:static_only", "picklescan", "modelaudit"}
+    mg = s["modgate:static_only"]
+    assert mg["malicious"] == 1 and mg["TP"] == 1 and mg["tp_detected"] == 1      # opcode finds the canary
+    assert mg["TN"] >= 1 and mg["time_ms"]["max"] is not None
+    assert rep["meta"]["vanilla"]["picklescan"]["normalize"] is False
+    assert rep["meta"]["modgate_analyzers"]["opcode"] and rep["meta"]["policy"]["sha256"]
+    assert all(set(f["systems"]) == set(s) for f in rep["files"])
+
+
+def test_run_bench_full_uses_the_sandbox_backend(tmp_path):
+    d = make_dataset(tmp_path)
+    ok = result(CONVERTED)
+    ok.wrapper.update(WRAPPER)
+    backend = FakeBackend(default=ok)
+    rep = run_bench(d, systems=("modgate:static_only", "modgate:full"), analyzers=analyzers(), backend=backend,
+                    vanilla=fake_vanilla(), log=lambda *_: None)
+    assert "modgate:full" in rep["tables"]["label"]["systems"] and rep["meta"]["sandbox"]
+    with pytest.raises(BenchError, match="needs the sandbox"):
+        run_bench(d, systems=("modgate:full",), analyzers=analyzers(), vanilla=fake_vanilla())
+
+
+def test_wrong_hash_stops_the_run(tmp_path):
+    d = make_dataset(tmp_path)
+    (d / "files" / "ok.pkl").chmod(0o644)
+    (d / "files" / "ok.pkl").write_bytes(b"changed")
+    with pytest.raises(BenchError, match="wrong hash"):
+        run_bench(d, systems=("picklescan",), analyzers=analyzers(), vanilla=fake_vanilla(), log=lambda *_: None)
+
+
+def test_results_and_markdown_are_written(tmp_path):
+    d = make_dataset(tmp_path)
+    rep = run_bench(d, systems=("modgate:static_only", "fickling"), analyzers=analyzers(), vanilla=fake_vanilla(),
+                    log=lambda *_: None)
+    js, md = write_results(rep, tmp_path / "out")
+    assert json.loads(js.read_text())["meta"]["files"] == 3
+    text = md.read_text()
+    assert "| Tool |" in text and "modgate:static_only" in text and "fickling" in text and "frozen" in text
+    assert text == render(rep)
+
+
+def test_cli_refuses_a_final_set(tmp_path, capsys):
+    fake = tmp_path / "data" / "heldout"
+    fake.mkdir(parents=True)
+    assert cli.main(["bench", "--dataset", str(fake)]) == cli.EXIT_ERR
+    assert "final test set" in capsys.readouterr().err
+
+
+def test_raw_run_reports_the_plain_exit_code_and_uses_the_original_name(tmp_path):
+    from modgate.static.picklescan import PickleScanScanner
+    venv = tmp_path / "venvs" / "picklescan" / "bin"
+    venv.mkdir(parents=True)
+    exe = venv / "picklescan"
+    exe.write_text('#!/bin/sh\n[ "$(basename "$2")" = "weights.safetensors" ] && exit 1\nexit 3\n')
+    exe.chmod(0o755)
+    f = tmp_path / "weights.safetensors"
+    f.write_bytes(b"x")
+    sc = PickleScanScanner(venv_root=tmp_path / "venvs")
+    assert sc.raw_run(f) == RawOutcome("ok", 1, sc.raw_run(f).duration_ms)    # the name was not normalized
+    assert PickleScanScanner(venv_root=tmp_path / "none").raw_run(f).status == "not_installed"
