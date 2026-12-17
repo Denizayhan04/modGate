@@ -12,6 +12,29 @@ Kapalı ağa alınacak bir model (tek dosya ya da Hugging Face tarzı dizin) bu 
 
 Bağımlılık yok, sadece Python standart kütüphanesi (≥3.10) kullanılıyor. Bu sayede kapalı ağa doğrudan taşınabilir.
 
+## Genel bakış ve ortam
+
+Hat: karantina → statik tarama (5 analizci) → karar → gVisor sandbox (dönüştürme/gözlem) → safetensors dönüşümünün
+doğrulanması → imzalama. Yayın (zot + ORAS) ve Kubernetes admission webhook'u henüz yok.
+
+**Tek laboratuvar makinesi.** Proje tek geliştirici tarafından, tek bir Ubuntu x86_64 masaüstünde yürütülür: tarayıcı
+venv'leri, gVisor sandbox'ı, dönüştürme, imzalama, benchmark ve final koşular burada çalışır. Ayrı bir geliştirme
+makinesi (ör. M1 Mac) yoktur; "bu adım şu makinede" ayrımı artık yapılmaz. `sudo` gerektiren her şey
+(`tools/setup_sandbox.sh`: runsc, kök sahipli rootfs, sarmalayıcı, sudoers) kullanıcı tarafından, her adımda
+onaylanarak çalıştırılır. Çekirdek (`intake`, `registry`, `audit`, `decide`, sinyal modeli, `sign` ve `bench` mantığı)
+yalnızca standart kütüphaneyi kullanır; dış araçlar `tools/venvs/<ad>/` içinde ayrı sanal ortamlardadır ve alt süreç
+olarak çağrılır.
+
+| Aşama | Modül | Komut |
+|---|---|---|
+| Karantina ve kayıt | `intake.py`, `formats.py` | `intake`, `verify` |
+| Statik tarama | `static/` | `scan`, `signals` |
+| Karar | `decide/` | `decide` |
+| Sandbox | `sandbox/` | `sandbox` |
+| Dönüştürme doğrulaması | `convert/` | `convert` |
+| İmzalama | `sign/` | `keygen`, `sign`, `verify-signature` |
+| Ölçüm | `bench/` | `bench` |
+
 ## Kurulum ve kullanım
 
 ```bash
@@ -96,8 +119,8 @@ for row in reg.list(Status.QUARANTINED):
 
 ## Aşama 2: Statik tarama
 
-Karantinadaki bir model, **hiçbir şekilde yüklenmeden** (deserialize edilmeden) dört dış tarayıcıyla
-bayt düzeyinde taranır. Aşama karar vermez; yalnızca `signals` tablosuna **sinyal** yazar. Kararı
+Karantinadaki bir model, **hiçbir şekilde yüklenmeden** (deserialize edilmeden) beş analizciyle
+(dört dış tarayıcı ve kendi opcode analizimiz) bayt düzeyinde taranır. Aşama karar vermez; yalnızca `signals` tablosuna **sinyal** yazar. Kararı
 ileride `decide/` verecektir. Tarama bittiğinde intake `SCANNING` durumunda kalır.
 
 ```bash
@@ -106,6 +129,16 @@ modgate --store ./modgate-store intake ./model
 modgate --store ./modgate-store scan <id>
 modgate --store ./modgate-store signals <id> [--json]
 ```
+
+### Beşinci analizci: `opcode`
+
+Dört dış tarayıcının yanında ModGate'in kendi analizcisi `static/opcode.py` (`opcode@1`) süreç içinde çalışır ve
+yalnızca standart kütüphane kullanır. Pickle akışını `pickletools.genops` ile bayt düzeyinde gezer (hiçbir şey
+yüklenmez), küçük bir soyut yığınla `GLOBAL`/`STACK_GLOBAL`/`getattr`/`functools.partial` hedeflerini çözer; zip, gzip ve
+tar içindeki pickle'ları bellekte (diske yazmadan) boyut/oran/derinlik sınırlarıyla okur ve çözülen her `modül.ad`'ı kendi deny-list'ine
+(`static/denylist.py`) ve izin listelerine (`static/allowlists/`) karşı denetler. `REJECT` yetkisi olan tek statik
+kaynak odur (çözülmüş `dangerous_import` için `CRITICAL`); dış tarayıcıların `CRITICAL`'ı `SUSPICIOUS` sayılır. Ayrıştırma
+hatası `ERROR parse_error`dır (fail-closed). `opcode` ayrı bir kurulum gerektirmez; `decide/` onu zorunlu analizci sayar.
 
 ### Akış
 
@@ -378,10 +411,67 @@ manifest özetiyle tutarlı, ve bildirimin andığı audit girdisi bozulmamış 
 herhangi bir nedenle başarısız olursa release dizini silinir, intake `SIGNING`de kalır ve audit'e `ok: false` düşer.
 `RELEASED` yayınlanmış demektir; yayın aşaması (zot + ORAS) bu aşamanın dışındadır, bu yüzden `sign` durumu değiştirmez.
 
+## Benchmark (`bench/`)
+
+```bash
+modgate bench --dataset data/dev --sandbox              # ModGate (static_only + full) ve dört tarayıcı (vanilla)
+modgate bench --dataset data/dev --systems modgate:static_only,picklescan --limit 10
+```
+
+Veri seti dizininde `MANIFEST.tsv` bulunur (`sha256 label source path notes label_dispute`; `excluded:` notlu satırlar
+atlanır). Her dosya geçici bir depoda çalışır, hash'i manifestle doğrulanır, hiçbir model yüklenmez. Sistemler:
+`modgate:static_only`, `modgate:full` (`--sandbox` ile gVisor convert koşusu dahil) ve `picklescan`, `modelscan`,
+`fickling`, `modelaudit` **vanilla**: aracın kendi komut satırı, orijinal dosya adı (`--no-normalize`), çıkış kodu
+1 = bulgu = pozitif; 0 = temiz; diğer her şey (hata, zaman aşımı, taranmadı) sonuç yok sayılır (pozitif değil, kapsama
+dışı). ModGate için pozitif = ACCEPT/CONVERT_ONLY dışı her karar.
+
+Çıktı (`bench-results/<set>-<zaman>/results.md` ve `results.json`, git dışı) ModelShield Tablo 4 düzenindedir: TP, TN,
+FP, FN, P/R/F1, kapsama oranı, süre (ort/medyan/p90/maks). Zararlı dosyalarda tespit ve fail-closed ret ayrıdır:
+*TP detected* aracın kendisinin bulduğu, *TP fail-closed* hata/kapsama yokluğu/mod yüzünden reddedilen; `R(detect)` yalnızca
+birincisini sayar. Orijinal etiketler ve `label_dispute` düzeltilmiş etiketler için iki tablo üretilir. Sonuç dosyası araç
+sürümlerini, komut satırlarını, policy sürümü/hash'ini, git commit'ini (kirli ağaç işaretiyle), manifest hash'ini ve
+sandbox/runsc bilgisini içerir. `--sandbox` açıkken geçici depo `./modgate-store/bench` altına konur (sarmalayıcı yalnızca
+`allowed_roots` altındaki işleri kabul eder); sandbox bir dosyada bile başarısız olursa sonuç uyarı taşır. Bütün dev seti
+(sandbox dahil) yaklaşık 50 dakika sürer; süreyi `modelaudit` belirler.
+
+## Ara test seti ve dondurma prosedürü
+
+Üç ayrı küme vardır ve karıştırılmaz:
+
+| Küme | Yer | Kullanım |
+|---|---|---|
+| geliştirme (dev) | `data/dev/` (89 dosya + 19 gerçek ağırlık) | kural yazarken serbestçe ölçülür |
+| ara test (interim) | `data/interim/` (69 benign, 60 malicious) | kurallar dondurulduktan sonra **bir kez** |
+| held-out (PickleBall) | `data/heldout/` | okunmaz; yalnızca final koşu, kullanıcı açıkça isterse |
+
+**Ara test seti.** Kaynak, dev ile aynı SafePickle sürümleri (`pickle-curated` benign, `pickle-picklecloak`
+malicious; sabit revizyonlar). Seçim kuralları (`data/interim/SELECTION.md`) aday listesine bakılmadan önce yazıldı:
+tohum `20261227`, türe göre dengeleme, `training_args.bin` en çok 5, 50 MB üstü yok, dev setiyle (ve varsa
+`heldout_hashes.txt` ile) SHA-256 çakışması yok. Liste `data/interim/MANIFEST.tsv` içindedir ve git'tedir; dosyalar
+`data/interim/safepickle/` altında (git dışı), `tools/select_interim.py fetch` ile aynı hash'lerle yeniden indirilir.
+Hedef 120 benign'e ulaşılamadı: aday evreni 73 dosyaydı, 4'ü dev ile çakıştı, sonuç 69 (eksik SELECTION.md'de kayıtlı, başka
+kaynaktan tamamlanmadı). Hiçbir dosya modgate ile taranmadı, açılmadı veya yüklenmedi; yalnızca SHA-256 ve boyut hesaplandı.
+
+**Dondurma (27 Aralık 2026).** Donan şey kural kümesidir: `decide/policy.json`, `decide/engine.py`, `static/opcode.py`,
+`static/denylist.py` ve `static/allowlists/`, `static/applicability.json`, `sandbox/rules.py` ve guest izin listesi, ayrıca
+`tools/requirements-*.txt` ile sabitlenmiş tarayıcı sürümleri. Sıra:
+
+1. Dev üzerinde son ölçüm: `python -m pytest -q`, `ruff check src tests tools` temiz; `modgate bench --dataset data/dev
+   --sandbox` sonucu kayda alınır. Bu noktadan sonra kural değişikliği yoktur.
+2. `policy.json`'da `"frozen": true` ve `"version": "1"` (`1-dev` yerine). Bu değişiklik **tek başına** commit'lenir.
+3. O commit'e `git tag -a rules-v1` konur ve commit hash'i ayrı bir commit'te `data/interim/FREEZE.md` dosyasına
+   yazılır (hash kendi commit'inin içine yazılamaz). Makaledeki "dondurma commit hash'i" budur.
+4. Ara test seti **bir kez** koşulur: `modgate bench --dataset data/interim --sandbox --final`. `bench`, `data/interim`
+   ve `data/heldout` için `--final` bayrağını **ve** `"frozen": true` şartını arar; yoksa dosyalara dokunmadan reddeder.
+   Sonuç dosyası commit'lenir.
+5. Sonuca bakıp kural değiştirmek ara seti tüketir: set artık dev sayılır ve v2 kuralları için yeni bir ara set
+   gerekir. Değişiklik gerekirse sürüm `2` olur, `rules-v1` etiketi ve v1 sonuçları değişmeden kalır.
+6. PickleBall (held-out) yalnızca kullanıcı açıkça isterse, aynı donmuş kurallarla ve aynı `--final` korumasıyla koşulur.
+
 ## Üretim için notlar (rapora da girebilir)
 
 - Salt okunur dosya izinleri sadece kazara değişikliğe karşı koruma sağlar. Gerçek ortamda karantina dizini **ayrı bir servis kullanıcısına** ait olmalı ve `noexec,nosuid,nodev` ile mount edilmeli.
-- Audit log kurcalamayı *fark ettirir* ama tek başına engellemez. Son hash, imzalama aşamasındaki attestation'a gömülerek sabitlenmeli.
+- Audit log kurcalamayı *fark ettirir* ama tek başına engellemez. İmzalama aşaması son audit hash'ini ve sıra numarasını attestation'a gömer (`sign/`); özel anahtar şifresizdir (0600), depo ve repo dışında tutulmalı ve yedeklenmelidir.
 - `verify` komutu, tarama başlamadan hemen önce çalıştırılabilir. Karantinadayken değişen model taramaya girmez.
 
 ## Testler
@@ -391,4 +481,4 @@ python -m pytest -q                  # tüm testler (tarayıcı venv'leri kurulu
 python -m pytest -q -m 'not scanner' # tarayıcı gerektirmeyenler (CI'nin ana işi)
 ```
 
-Testlerin kapsadığı durumlar: format tespiti (kılık değiştirmiş pickle dahil), symlink/FIFO/kötü isim reddi, boyut limiti, kurcalama tespiti, bilinen-kötü hash ile otomatik ret, aynı içerik uyarısı, durum geçişleri, audit zincirinde değişiklik tespiti, uçtan uca CLI. Aşama 2: sinyal kaydı ve idempotency, gerçek çıktı fixture'larıyla ayrıştırıcılar, fail-closed (venv yok, zaman aşımı, çökme), durum kontrolü, verify başarısızlığında taramanın durması, kılık değiştirmiş canary pickle.
+Testlerin kapsadığı durumlar: format tespiti (kılık değiştirmiş pickle dahil), symlink/FIFO/kötü isim reddi, boyut limiti, kurcalama tespiti, bilinen-kötü hash ile otomatik ret, aynı içerik uyarısı, durum geçişleri, audit zincirinde değişiklik tespiti, uçtan uca CLI. Sonraki aşamalar: karar, sandbox (sahte backend ve gerçek gVisor fixture'ları), dönüştürme, imzalama (gerçek `model_signing` ile), bench, ara set seçim kuralları. Aşama 2: sinyal kaydı ve idempotency, gerçek çıktı fixture'larıyla ayrıştırıcılar, fail-closed (venv yok, zaman aşımı, çökme), durum kontrolü, verify başarısızlığında taramanın durması, kılık değiştirmiş canary pickle.
