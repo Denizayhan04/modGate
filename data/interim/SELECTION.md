@@ -29,8 +29,14 @@ Revizyondaki ilgili dizinin her dosyası, şu koşulların **hepsi** sağlanırs
 
 ## Tür tabakaları
 
-Tür = dosya adının küçük harfli uzantısı (noktasız; uzantı yoksa `none`). Özel tabaka: adı
-`training_args*.bin` desenine uyan dosyalar `training_args.bin` tabakasıdır (`.bin` tabakasına girmez).
+Tür = dosya adının küçük harfli uzantısı (noktasız; uzantı yoksa `none`). Özel tabaka: dosya adı (dizinsiz)
+`^(\d+_)?training_args.*\.bin$` desenine uyan dosyalar `training_args.bin` tabakasıdır (`.bin` tabakasına girmez).
+
+> **Düzeltme (aynı gün, indirmeden önce).** İlk sürümde desen yalnızca `training_args*.bin` idi. `plan` komutu ad
+> listesini çıkarınca veri setinin dosyalarının `0003_training_args.bin` gibi sıra numarası öneki taşıdığı görüldü;
+> eski desen 448 dosyayı `.bin` tabakasına sokup 60 tanesini seçecekti, bu da "en çok 5" kuralının amacına aykırıdır.
+> Desene `(\d+_)?` eklendi. Düzeltme yalnızca dosya adlarına bakılarak yapıldı; içerik, etiket ve tarama bilgisi
+> kullanılmadı, hiçbir dosya indirilmemişti.
 **`training_args.bin` tabakası en çok 5 dosya** katkı verir (benign ve malicious için ayrı ayrı).
 
 ## Dengeleme (dosya türüne göre)
