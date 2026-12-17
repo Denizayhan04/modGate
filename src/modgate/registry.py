@@ -121,6 +121,17 @@ CREATE TABLE IF NOT EXISTS conversions (
     PRIMARY KEY (intake_id, path)
 );
 
+-- One signature over the release directory of an intake (files + attestation.json).
+CREATE TABLE IF NOT EXISTS signatures (
+    intake_id          TEXT PRIMARY KEY REFERENCES intakes(id),
+    release_path       TEXT NOT NULL,
+    signature_path     TEXT NOT NULL,
+    public_key_sha256  TEXT NOT NULL,
+    attestation_sha256 TEXT NOT NULL,
+    tool               TEXT NOT NULL,
+    signed_at          TEXT NOT NULL
+);
+
 -- Known-bad files: a new intake containing one of these hashes is rejected.
 CREATE TABLE IF NOT EXISTS blocked_files (
     sha256    TEXT NOT NULL,
@@ -234,6 +245,17 @@ class Registry:
             c.execute("INSERT OR REPLACE INTO conversions VALUES (?,?,?,?,?,?,?,?,?,?)",
                       (intake_id, path, source_sha256, output_path, output_sha256, output_bytes, int(equivalent),
                        tensor_count, runsc_version, utcnow_iso()))
+
+    def record_signature(self, intake_id: str, release_path: str, signature_path: str, public_key_sha256: str,
+                         attestation_sha256: str, tool: str) -> None:
+        with self.transaction() as c:
+            c.execute("INSERT OR REPLACE INTO signatures VALUES (?,?,?,?,?,?,?)",
+                      (intake_id, release_path, signature_path, public_key_sha256, attestation_sha256, tool,
+                       utcnow_iso()))
+
+    def get_signature(self, intake_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM signatures WHERE intake_id = ?", (intake_id,)).fetchone()
+        return dict(r) if r else None
 
     def clear_conversions(self, intake_id: str) -> None:
         with self.transaction() as c:

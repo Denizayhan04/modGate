@@ -1,0 +1,4 @@
+# model-signing 1.1.1 imports certifi and pyOpenSSL (OpenSSL) but does not declare them
+model-signing==1.1.1
+certifi
+pyopenssl

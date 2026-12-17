@@ -12,6 +12,7 @@ import getpass
 import json
 import os
 import sys
+from pathlib import Path
 
 from .audit import AuditLog
 from .convert import ConvertStateError, finalize
@@ -20,6 +21,7 @@ from .intake import IntakeError, intake, verify
 from .registry import Registry, Status, TransitionError
 from .sandbox.base import MODES as SANDBOX_MODES
 from .sandbox.stage import SandboxStateError, run_stage
+from .sign import SignError, SignStateError
 from .signals import Severity, load_with_stage
 from .static.runner import ScanStateError, scan
 from .store import Store
@@ -183,6 +185,59 @@ def cmd_convert(args) -> int:
     return EXIT_OK
 
 
+def _key_paths(args) -> tuple[Path, Path]:
+    base = Path(os.environ.get("MODGATE_SIGNING_DIR") or Path.home() / ".config" / "modgate" / "signing")
+    priv = Path(args.key) if getattr(args, "key", None) else base / "signing.key"
+    pub = Path(args.public_key) if getattr(args, "public_key", None) else (
+        priv.with_suffix(".pub") if getattr(args, "key", None) else base / "signing.pub")
+    return priv, pub
+
+
+def cmd_keygen(args) -> int:
+    from .sign import ModelSigningTool, SignToolError
+    priv, pub = _key_paths(args)
+    try:
+        ModelSigningTool().keygen(priv, pub)
+    except SignToolError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    print(f"private key {priv} (mode 0600, keep it off the shared store)\npublic key  {pub}")
+    return EXIT_OK
+
+
+def cmd_sign(args) -> int:
+    from .sign import ModelSigningTool, sign
+    store, reg, audit = _open(args.store)
+    priv, pub = _key_paths(args)
+    try:
+        res = sign(store, reg, audit, args.id, ModelSigningTool(), priv, pub)
+    except (IntakeError, SignStateError, SignError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    print(f"{args.id}: signed with {res.tool}")
+    print(f"  release     {res.release}\n  signature   {res.signature}\n  attestation sha256 {res.attestation_sha256}")
+    for f in res.files:
+        print(f"  {f}")
+    return EXIT_OK
+
+
+def cmd_verify_signature(args) -> int:
+    from .sign import ModelSigningTool, verify_signature
+    store, reg, audit = _open(args.store)
+    _, pub = _key_paths(args)
+    try:
+        res = verify_signature(store, reg, audit, args.id, ModelSigningTool(), pub)
+    except IntakeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    if not res.ok:
+        for p in res.problems:
+            print(f"FAIL {p}")
+        return EXIT_VERIFY
+    print(f"OK {args.id}: signature, attestation and audit anchor verified")
+    return EXIT_OK
+
+
 def cmd_signals(args) -> int:
     _, reg, _ = _open(args.store)
     if reg.get(args.id) is None:
@@ -283,6 +338,22 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("convert", help="verify the stored safetensors conversion and move CONVERTING -> SIGNING")
     s.add_argument("id")
     s.set_defaults(func=cmd_convert)
+
+    s = sub.add_parser("keygen", help="create the ECDSA P-256 signing key pair (default ~/.config/modgate/signing/)")
+    s.add_argument("--key", help="private key path (public key: same name with .pub)")
+    s.set_defaults(func=cmd_keygen)
+
+    s = sub.add_parser("sign", help="build the release directory + attestation and sign it (status SIGNING)")
+    s.add_argument("id")
+    s.add_argument("--key", help="private key (default $MODGATE_SIGNING_DIR/signing.key)")
+    s.add_argument("--public-key", dest="public_key")
+    s.set_defaults(func=cmd_sign)
+
+    s = sub.add_parser("verify-signature", help="verify the signature, attestation and audit anchor of a signed intake")
+    s.add_argument("id")
+    s.add_argument("--key", help="private key path; its .pub sibling is used")
+    s.add_argument("--public-key", dest="public_key")
+    s.set_defaults(func=cmd_verify_signature)
 
     s = sub.add_parser("signals", help="show the signals recorded for an intake")
     s.add_argument("id")

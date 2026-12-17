@@ -67,6 +67,13 @@ class AuditLog:
                 _unlock(f)
         return entry
 
+    def last(self) -> dict | None:
+        """The newest entry (``seq``, ``hash``, ...), or None for an empty log."""
+        if not self.path.exists():
+            return None
+        with open(self.path, "rb") as f:
+            return self._last_entry(f)
+
     @staticmethod
     def _last_entry(f) -> dict | None:
         size = f.seek(0, os.SEEK_END)

@@ -351,6 +351,33 @@ durum `SIGNING` olur (audit: `convert` + `status`). Herhangi biri tutmazsa fail-
 kaydında. `safetensors`/`text` dosyalar olduğu gibi geçer (`passthrough`). Sandbox `convert` koşusu yeniden yapılırsa eski
 çıktılar ve kayıtlar silinir.
 
+## İmzalama aşaması (`sign/`)
+
+OpenSSF `model_signing` 1.1.1, ayrı sanal ortamda (`tools/venvs/model-signing/`, `tools/setup_scanners.sh model-signing`)
+alt süreç olarak çalışır; çekirdeğe import edilmez. Sürüm `tools/requirements-model-signing.txt` içinde hash'leriyle
+sabittir. Not: 1.1.1 `certifi` ve `pyOpenSSL`'i import eder ama bildirmez; `.in` dosyasında açıkça listelenir.
+
+```bash
+modgate keygen                      # ECDSA P-256, ~/.config/modgate/signing/signing.{key,pub} (özel anahtar 0600)
+modgate --store S sign <id>         # SIGNING durumundaki intake: release dizini + attestation + imza
+modgate --store S verify-signature <id>
+```
+
+Anahtar tabanlıdır (imzalayanın kimliği anahtar çiftinden ibarettir); kimlik bağlamak için Sigstore gerekir. Özel anahtar
+şifresiz ve 0600'dür (`--password` komut satırında görünür); depo ve repo dışında tutulur, ModGate onu hiç okumaz,
+yalnızca yolunu `model_signing`e verir. Ortak anahtarın SHA-256'sı kayda yazılır; farklı anahtarla doğrulama hata verir.
+
+`sign`, `release/<id>/` dizinini kurar: `CONVERT_ONLY` için güvenli olmayan her dosyanın yerine sandbox'ın safetensors
+çıktısı (`conversions` kaydıyla yeniden doğrulanarak), zaten güvenli olan dosyalar olduğu gibi; `ACCEPT` için özgün
+dosyalar. Dizine `attestation.json` (in-toto v1 bildirimi) yazılır ve dizinin tamamı imzalanır; imza dizinin dışında,
+`signatures/<id>/model.sig` içindedir. Bildirim şunları bağlar: dosya SHA-256'ları, intake `manifest_digest`, karar
+(`verdict`), kararı üreten `policy.json`'un SHA-256'sı ve imzadan önce yazılan son audit girdisinin `seq` ve `hash`'i.
+
+`verify-signature` üç şeyi doğrular: imza dizinle birebir eşleşiyor (imzasız ek dosya da hata), bildirim kayıttaki karar ve
+manifest özetiyle tutarlı, ve bildirimin andığı audit girdisi bozulmamış bir zincirde aynı hash'le duruyor. İmzalama
+herhangi bir nedenle başarısız olursa release dizini silinir, intake `SIGNING`de kalır ve audit'e `ok: false` düşer.
+`RELEASED` yayınlanmış demektir; yayın aşaması (zot + ORAS) bu aşamanın dışındadır, bu yüzden `sign` durumu değiştirmez.
+
 ## Üretim için notlar (rapora da girebilir)
 
 - Salt okunur dosya izinleri sadece kazara değişikliğe karşı koruma sağlar. Gerçek ortamda karantina dizini **ayrı bir servis kullanıcısına** ait olmalı ve `noexec,nosuid,nodev` ile mount edilmeli.
