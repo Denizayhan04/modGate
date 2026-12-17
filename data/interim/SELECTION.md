@@ -74,3 +74,14 @@ Her etiket için ayrı ayrı, hedef sayı N ve tabaka kapasiteleri (aday sayıs�
 `data/interim/MANIFEST.tsv`, dev manifestiyle aynı sütunlar: `sha256  label  source  path  notes  label_dispute`.
 `source` revizyona sabitlenmiş `hf://datasets/<depo>@<revizyon>/<yol>` biçimindedir; `tools/fetch_devset.py --set interim`
 dosyaları indirip SHA-256'larını doğrular. Manifest commit'lendiği anda set sabittir.
+
+## Sonuç (seçim uygulandı)
+
+| Etiket | Hedef | Seçilen | Not |
+|---|---|---|---|
+| benign | 120 | **69** | 64 `pkl` + 5 `training_args.bin`. Aday evreni 73 dosyayla sınırlıydı (68 `pkl`, `training_args.bin` üst sınırı 5); 4 `pkl` dev setiyle SHA-256 çakıştığı için atlandı, yedek aday kalmadı. Eksik 51 başka kaynaktan tamamlanmadı (kural 4). |
+| malicious | 60 | **60** | 59 `pkl` + 1 `keras`; birkaç SHA-256 çakışması atlanıp sıradaki aday alındı. |
+
+Kullanıcı kararı: 73 benign ile devam (120 hedefi karşılanamadı, `training_args.bin` sınırı gevşetilmedi). Seçilen kümede
+yinelenen SHA-256 yoktur. `data/heldout_hashes.txt` yoktu, o koşul boş uygulandı. Dosyalar indirildi ve yalnızca SHA-256 ve
+boyutları hesaplandı; hiçbiri açılmadı, taranmadı ve yüklenmedi.
