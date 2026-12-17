@@ -14,6 +14,7 @@ import os
 import sys
 
 from .audit import AuditLog
+from .convert import ConvertStateError, finalize
 from .decide import DecisionStateError, PolicyError, Verdict, decide
 from .intake import IntakeError, intake, verify
 from .registry import Registry, Status, TransitionError
@@ -162,6 +163,26 @@ def cmd_sandbox(args) -> int:
     return EXIT_OK
 
 
+def cmd_convert(args) -> int:
+    store, reg, audit = _open(args.store)
+    try:
+        res = finalize(store, reg, audit, args.id)
+    except (IntakeError, ConvertStateError, TransitionError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERR
+    if not res.ok:
+        print(f"{args.id}: REJECTED (conversion could not be verified)")
+        for p in res.problems:
+            print(f"  {p}")
+        return EXIT_REJECTED
+    print(f"{args.id}: conversion verified, status SIGNING")
+    for o in res.outputs:
+        print(f"  {o['path']} -> {o['output_path']}  sha256 {o['output_sha256'][:16]}  {o['tensor_count']} tensors")
+    for p in res.passthrough:
+        print(f"  {p} (already safe, unchanged)")
+    return EXIT_OK
+
+
 def cmd_signals(args) -> int:
     _, reg, _ = _open(args.store)
     if reg.get(args.id) is None:
@@ -258,6 +279,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--mode", choices=SANDBOX_MODES, default="convert")
     s.add_argument("--timeout", type=int, default=300)
     s.set_defaults(func=cmd_sandbox)
+
+    s = sub.add_parser("convert", help="verify the stored safetensors conversion and move CONVERTING -> SIGNING")
+    s.add_argument("id")
+    s.set_defaults(func=cmd_convert)
 
     s = sub.add_parser("signals", help="show the signals recorded for an intake")
     s.add_argument("id")

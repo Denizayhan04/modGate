@@ -106,6 +106,21 @@ CREATE TABLE IF NOT EXISTS sandbox_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_sandbox_runs_intake ON sandbox_runs(intake_id);
 
+-- The safetensors produced by the sandbox for one file of an intake (the thing a CONVERT_ONLY release may ship).
+CREATE TABLE IF NOT EXISTS conversions (
+    intake_id     TEXT NOT NULL REFERENCES intakes(id),
+    path          TEXT NOT NULL,
+    source_sha256 TEXT NOT NULL,
+    output_path   TEXT NOT NULL,
+    output_sha256 TEXT NOT NULL,
+    output_bytes  INTEGER NOT NULL,
+    equivalent    INTEGER NOT NULL,
+    tensor_count  INTEGER,
+    runsc_version TEXT,
+    at            TEXT NOT NULL,
+    PRIMARY KEY (intake_id, path)
+);
+
 -- Known-bad files: a new intake containing one of these hashes is rejected.
 CREATE TABLE IF NOT EXISTS blocked_files (
     sha256    TEXT NOT NULL,
@@ -211,6 +226,26 @@ class Registry:
                       (intake_id, path, mode, status, exit_code, int(timed_out), duration_ms, runsc_version,
                        runsc_dpkg, json.dumps(report, sort_keys=True, ensure_ascii=False) if report else None,
                        syscalls, out_dir, utcnow_iso()))
+
+    def record_conversion(self, intake_id: str, path: str, source_sha256: str, output_path: str,
+                          output_sha256: str, output_bytes: int, equivalent: bool, tensor_count: int | None,
+                          runsc_version: str | None) -> None:
+        with self.transaction() as c:
+            c.execute("INSERT OR REPLACE INTO conversions VALUES (?,?,?,?,?,?,?,?,?,?)",
+                      (intake_id, path, source_sha256, output_path, output_sha256, output_bytes, int(equivalent),
+                       tensor_count, runsc_version, utcnow_iso()))
+
+    def clear_conversions(self, intake_id: str) -> None:
+        with self.transaction() as c:
+            c.execute("DELETE FROM conversions WHERE intake_id = ?", (intake_id,))
+
+    def conversions(self, intake_id: str) -> list[dict]:
+        rows = self._conn.execute("SELECT * FROM conversions WHERE intake_id = ? ORDER BY path", (intake_id,))
+        return [dict(r) for r in rows]
+
+    def get_decision(self, intake_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM decisions WHERE intake_id = ?", (intake_id,)).fetchone()
+        return dict(r) if r else None
 
     # --- reads --------------------------------------------------------------
 

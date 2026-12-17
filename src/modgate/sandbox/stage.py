@@ -21,6 +21,7 @@ from ..intake import IntakeError, verify
 from ..registry import Registry, Status
 from ..signals import Severity, Signal
 from ..store import Store
+from ..util import sha256_file
 from . import rules, strace
 from .base import MODES, Job, SandboxBackend, SandboxError
 
@@ -98,8 +99,13 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
     if root.exists():
         shutil.rmtree(root)
     conv_dir = store.root / "converted" / intake_id
-    if mode == "convert" and conv_dir.exists():
-        shutil.rmtree(conv_dir)
+    if mode == "convert":
+        if conv_dir.exists():
+            for p in (conv_dir, *conv_dir.rglob("*")):
+                if p.is_dir():
+                    p.chmod(0o700)
+            shutil.rmtree(conv_dir)
+        registry.clear_conversions(intake_id)
     for i, f in enumerate(files):
         rel, fmt = f["path"], f["format"]
         if fmt in SAFE_FORMATS:
@@ -123,6 +129,10 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(res.converted), target)
             target.chmod(0o444)
+            registry.record_conversion(
+                intake_id, rel, f["sha256"], target.relative_to(store.root).as_posix(), sha256_file(target),
+                target.stat().st_size, (res.report or {}).get("equivalent") is True,
+                (res.report or {}).get("tensor_count"), ((res.runsc.get("version") or "").splitlines() or [None])[0])
             found.append(Signal(rules.SOURCE, Severity.INFO, rel, "conversion_stored",
                                 {"path": target.relative_to(store.root).as_posix()}))
         runsc = res.runsc

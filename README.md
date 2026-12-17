@@ -336,6 +336,21 @@ parser `tests/fixtures/gvisor/` altındaki gerçek çıktıyla sınanır ve sat�
 **Bilinen sınırlar.** Yük strace günlüğünü şişirebilir (256 MB'ta kesilir, kullanılamazsa ERROR). Observe'da konuk
 ortamında yalnızca torch/numpy vardır; başka kütüphanelerin sınıfları `missing_module` ile yüklenemez.
 
+## Dönüştürme aşaması (`convert/`)
+
+Dönüştürmenin kendisi sandbox'ta yapılır (`modgate sandbox <id>`, `convert` modu: gVisor içinde
+`torch.load(weights_only=True)`, safetensors yazılır, geri okunur, tensör tensör karşılaştırılır). Sandbox aşaması
+çıktıyı `converted/<intake>/NNN.safetensors` altına (0444) koyar ve `conversions` tablosuna kaynak hash'i, çıktının
+SHA-256'sı, boyutu, eşdeğerlik sonucu, tensör sayısı ve runsc sürümüyle yazar. Karar `CONVERT_ONLY` ise intake
+`CONVERTING` durumuna geçer.
+
+`modgate convert <id>` model yüklemez; intake `CONVERTING`ten ayrılırken yayınlanacak şeyin sandbox'ın ürettiğiyle
+birebir aynı olduğunu yeniden doğrular: son karar `CONVERT_ONLY`, karantina hâlâ doğrulanıyor, güvenli olmayan her dosya
+için eşdeğerliği geçmiş bir dönüşüm kaydı var, çıktı dosyası var ve kayıtlı SHA-256/boyutla eşleşiyor. Hepsi tamamsa
+durum `SIGNING` olur (audit: `convert` + `status`). Herhangi biri tutmazsa fail-closed: `REJECTED`, gerekçeler audit
+kaydında. `safetensors`/`text` dosyalar olduğu gibi geçer (`passthrough`). Sandbox `convert` koşusu yeniden yapılırsa eski
+çıktılar ve kayıtlar silinir.
+
 ## Üretim için notlar (rapora da girebilir)
 
 - Salt okunur dosya izinleri sadece kazara değişikliğe karşı koruma sağlar. Gerçek ortamda karantina dizini **ayrı bir servis kullanıcısına** ait olmalı ve `noexec,nosuid,nodev` ile mount edilmeli.

@@ -29,7 +29,7 @@ def result(report, strace=CLEAN_TRACE, **wrapper):
     return Result({**WRAPPER, **wrapper}, report, strace, Path("."))
 
 
-CONVERTED = {"status": "converted", "tensor_count": 2, "output_bytes": 9, "duration_ms": 5}
+CONVERTED = {"status": "converted", "tensor_count": 2, "output_bytes": 9, "duration_ms": 5, "equivalent": True}
 LOAD_FAILED = {"status": "load_failed", "kind": "blocked_global", "blocked_global": "a.B", "duration_ms": 5}
 
 
