@@ -289,6 +289,48 @@ dosyalar engellenmez. Elle `modgate reject` ise paketin bütün dosyalarını en
 **Bilinen sınırlama.** Protokol 0/1 bir pickle metin uzantısıyla (`.json`, `.txt`) gelirse `text` sayılır,
 taranmaz ve `ACCEPT` alır.
 
+## Sandbox aşaması (`sandbox/`)
+
+Model dosyaları yalnızca gVisor (`runsc`, root'lu `runsc run`, Docker yok) içinde yüklenir. Hiçbir ModGate
+bileşeni root çalışmaz; ayrıcalıklı tek parça `/usr/local/sbin/modgate-sandbox-run` sarmalayıcısıdır
+(`tools/sandbox/`), sudoers yalnızca bu programa parolasız izin verir.
+
+```bash
+tools/setup_sandbox.sh --print            # ne yapacağını gösterir, hiçbir şey çalıştırmaz
+sudo tools/setup_sandbox.sh runsc dirs    # gVisor (apt), kök dizinler
+tools/build_guest.sh                      # konuk ağacı (CPU torch, hash'li), root gerekmez
+sudo tools/setup_sandbox.sh rootfs wrapper --store <depo>
+modgate --store <depo> sandbox <id> [--mode convert|observe]
+```
+
+**Sarmalayıcı.** OCI spec'i kendisi üretir (çağıran paket veremez), modeli `O_NOFOLLOW` ile açar, SHA-256'yı
+doğrular ve root'a ait iş klasörüne kopyalar; konuk ayrıcalıksız uid 65534, yetkisiz, `--network=none`,
+salt okunur kök, 2 GiB bellek ve 256 süreç sınırı, en çok 300 sn. İş klasörü her çıkışta silinir. Yalnızca sabit
+çıktı adları (boyut sınırlı) geri kopyalanır. Gerçek `runsc 20261207.4` üzerinde deneyle doğrulandı: ağ erişimi
+yok, `/`, `/etc`, `/opt`, `/usr`, `/input` yazılamaz, bellek sınırı konteyneri öldürür. Fork fırtınası
+sentry'yi çökertir (süreç sınırı onun thread'lerini de sayar); rapor yazılmaz, sonuç `ERROR no_report`
+olur, yani fail-closed.
+
+**Kipler.**
+- `convert`: `torch.load(weights_only=True)` ile yükler, safetensors yazar ve tensör eşitliğini doğrular.
+  Yüklenemeyen model `load_failed` (SUSPICIOUS) olur ve engelleyen global kaydedilir. Sinyaller `sandbox`
+  aşamasındadır; `decide/` bunu kullanır.
+- `observe`: modeli tam yükler (`weights_only=False` / `pickle.load`); ne yaptığı gVisor'un `--strace`
+  günlüğünden okunur. Konuğun kendi raporu model kodu tarafından taklit edilebilir, karar ona dayanmaz.
+  Sinyaller `observe` aşamasındadır ve registry'ye yazılır; `decide/` bunları yalnızca `policy.json`
+  içinde `use_observe: true` ise kullanır (varsayılan `false`; açıksa observe ikinci zorunlu dinamik aşamadır).
+
+**Davranış kuralları** (`sandbox/rules.py`; denenmiş girişim de sayılır): `execve` (gVisor ilk süreci
+kaydetmez), AF_INET/AF_INET6 `connect/bind/...`, `/tmp` ve `/output` dışına yazma, ayrıcalıklı syscall ve sahte
+sırlara (balküpü: `~/.ssh`, `~/.aws`, `/root`) erişim CRITICAL; Unix soketi SUSPICIOUS; boş veya ayrıştırılamayan
+iz, zaman aşımı, raporsuz koşu ERROR. Strace biçimi gVisor'un hata ayıklama günlüğüdür, API değildir:
+parser `tests/fixtures/gvisor/` altındaki gerçek çıktıyla sınanır ve satır başarısızlığı ERROR olur.
+
+**Kayıt.** Her koşu `sandbox_runs` tablosuna runsc sürümüyle (`dpkg` satırı dahil) yazılır.
+
+**Bilinen sınırlar.** Yük strace günlüğünü şişirebilir (256 MB'ta kesilir, kullanılamazsa ERROR). Observe'da konuk
+ortamında yalnızca torch/numpy vardır; başka kütüphanelerin sınıfları `missing_module` ile yüklenemez.
+
 ## Üretim için notlar (rapora da girebilir)
 
 - Salt okunur dosya izinleri sadece kazara değişikliğe karşı koruma sağlar. Gerçek ortamda karantina dizini **ayrı bir servis kullanıcısına** ait olmalı ve `noexec,nosuid,nodev` ile mount edilmeli.
