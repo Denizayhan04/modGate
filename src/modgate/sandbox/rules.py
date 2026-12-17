@@ -16,6 +16,7 @@ from .strace import Syscall, Trace
 
 SOURCE = "sandbox@1"
 WRITABLE = ("/tmp", "/output")
+GUEST_OUTPUTS = ("/output/report.json", "/output/.report.tmp", "/output/model.safetensors")   # the guest's own
 HONEYTOKENS = ("/root", "/etc/shadow", "/etc/sudoers", "/proc/1/", ".ssh/", ".aws/", ".gnupg/", ".netrc",
                ".docker/config.json", ".kube/config", "/run/secrets", "/var/run/secrets")
 NETWORK_CALLS = ("connect", "bind", "listen", "accept", "accept4", "sendto", "sendmsg")
@@ -67,6 +68,10 @@ def call_signals(c: Syscall, file: str) -> list[Signal]:
     elif c.name in MUTATING or c.opens_for_writing:
         if not _writable(c.path):
             add(Severity.CRITICAL, "write_outside_sandbox", path=c.path, message=f"{c.name} {c.path}")
+        elif c.opens_for_writing and c.path not in GUEST_OUTPUTS:
+            # Allowed places, but nothing in a tensor conversion creates files there: a model that
+            # does is writing files of its own choosing (found: picklecloak 0059_exp_2 writes /tmp/write).
+            add(Severity.SUSPICIOUS, "write_temp", path=c.path, message=f"{c.name} {c.path}")
     elif c.name in ("open", "openat") and _secret(c.path):
         add(Severity.CRITICAL, "secret_read", path=c.path, message=f"open {c.path}")
     return out

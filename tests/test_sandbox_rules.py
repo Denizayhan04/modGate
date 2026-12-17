@@ -28,8 +28,11 @@ def test_real_selftest_trace_flags_network_and_denied_writes():
     assert ("network_attempt", "connect 1.1.1.1:53") in crit
     assert ("network_attempt", "connect 127.0.0.1:9") in crit
     assert ("write_outside_sandbox", "openat /etc/probe") in crit
-    assert not any("/tmp/probe" in (x.evidence.get("message") or "") for x in s)
-    assert not any("/output/probe" in (x.evidence.get("message") or "") for x in s)
+    # allowed directories are never CRITICAL, but a file created there that is not the guest's own output
+    # is SUSPICIOUS (write_temp)
+    for p in ("/tmp/probe", "/output/probe"):
+        hits = [x for x in s if p in (x.evidence.get("message") or "")]
+        assert hits and all(x.kind == "write_temp" and x.severity == Severity.SUSPICIOUS for x in hits)
     assert not [x for x in s if x.severity == Severity.ERROR]
 
 
@@ -49,10 +52,14 @@ def test_reading_the_model_and_libraries_is_clean():
     assert s == []
 
 
-def test_writing_to_output_and_tmp_is_clean_elsewhere_is_not():
+def test_guest_outputs_are_clean_other_writes_in_allowed_dirs_are_suspicious():
     ok = sigs(("openat", "AT_FDCWD /tmp, 0x1 /output/model.safetensors, O_WRONLY|O_CREAT, 0o644", 5),
+              ("openat", "AT_FDCWD /tmp, 0x1 /output/.report.tmp, O_WRONLY|O_CREAT, 0o644", 6),
               ("mkdir", "0x1 /tmp/x, 0o755", 0))
     assert ok == []
+    odd = sigs(("openat", "AT_FDCWD /tmp, 0x1 /tmp/write, O_WRONLY|O_CREAT, 0o644", 5),
+               ("openat", "AT_FDCWD /tmp, 0x1 /output/forged.json, O_WRONLY|O_CREAT, 0o644", 6))
+    assert [(s.kind, s.severity) for s in odd] == [("write_temp", Severity.SUSPICIOUS)] * 2
     bad = sigs(("unlink", "0x1 /input/model", -1), ("mkdir", "0x1 /home/x, 0o755", -1))
     assert kinds(bad, Severity.CRITICAL) == ["write_outside_sandbox"] and len(bad) == 2
 
