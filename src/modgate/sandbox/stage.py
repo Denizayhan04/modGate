@@ -24,7 +24,8 @@ from ..store import Store
 from . import rules, strace
 from .base import MODES, Job, SandboxBackend, SandboxError
 
-STAGE = "sandbox"
+STAGE = "sandbox"            # signals of the convert run (decide's dynamic stage)
+STAGES = {"convert": STAGE, "observe": "observe"}
 SAFE_FORMATS = {Format.SAFETENSORS.value, Format.TEXT.value}
 RUNNABLE_STATES = {Status.QUARANTINED.value, Status.SCANNING.value}
 
@@ -48,8 +49,8 @@ class SandboxResult:
         return out
 
 
-def run_dir(store: Store, intake_id: str) -> Path:
-    return store.root / "sandbox" / intake_id
+def run_dir(store: Store, intake_id: str, mode: str) -> Path:
+    return store.root / "sandbox" / intake_id / mode
 
 
 def converted_path(store: Store, intake_id: str, index: int) -> Path:
@@ -74,13 +75,15 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
     if row["status"] not in RUNNABLE_STATES:
         raise SandboxStateError(f"intake {intake_id} is {row['status']}; the sandbox runs on QUARANTINED or SCANNING")
     t0 = time.monotonic()
+    stage = STAGES[mode]
     files = registry.files(intake_id)
 
     problems = verify(store, registry, intake_id)
     if problems:
         out = [Signal(rules.SOURCE, Severity.ERROR, "", "verify_failed", {"problem": p}) for p in problems]
-        out = sigs.record(registry, intake_id, STAGE, out)
-        audit.append("sandbox", {"id": intake_id, "ok": False, "stopped": "verify_failed", "problems": problems})
+        out = sigs.record(registry, intake_id, stage, out)
+        audit.append("sandbox", {"id": intake_id, "ok": False, "mode": mode, "stopped": "verify_failed",
+                                 "problems": problems})
         return SandboxResult(intake_id, False, False, out, int((time.monotonic() - t0) * 1000))
 
     if row["status"] == Status.QUARANTINED.value:
@@ -91,11 +94,11 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
     out: list[Signal] = []
     runsc_versions: set[str] = set()
     base = store.files_dir(intake_id)
-    root = run_dir(store, intake_id)
+    root = run_dir(store, intake_id, mode)
     if root.exists():
         shutil.rmtree(root)
     conv_dir = store.root / "converted" / intake_id
-    if conv_dir.exists():
+    if mode == "convert" and conv_dir.exists():
         shutil.rmtree(conv_dir)
     for i, f in enumerate(files):
         rel, fmt = f["path"], f["format"]
@@ -148,7 +151,7 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
     out.append(Signal(rules.SOURCE, Severity.INFO, "", "stage_complete", {
         "duration_ms": ms, "files": len(files), "mode": mode, "backend": backend.describe(),
         "runsc": sorted(runsc_versions)}))
-    out = sigs.record(registry, intake_id, STAGE, out)
+    out = sigs.record(registry, intake_id, stage, out)
     result = SandboxResult(intake_id, True, bool(after), out, ms)
     audit.append("sandbox", {"id": intake_id, "ok": not after, "mode": mode, "counts": result.counts(),
                              "runsc": sorted(runsc_versions), "duration_ms": ms})

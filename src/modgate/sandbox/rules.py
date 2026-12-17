@@ -94,8 +94,12 @@ def report_signals(result: dict, report: dict | None, file: str, mode: str) -> l
         return [Signal(SOURCE, Severity.ERROR, file, "no_report",
                        {"exit_code": result.get("exit_code"), "stderr_tail": result.get("stderr_tail", "")[-500:]})]
     status = report.get("status")
-    detail = {k: report.get(k) for k in ("kind", "blocked_global", "error_type", "error", "tensor_count",
-                                          "non_tensor_count", "non_tensor_leaves") if report.get(k) is not None}
+    keys = ("kind", "blocked_global", "error_type", "error", "tensor_count", "non_tensor_count",
+            "non_tensor_leaves", "missing_module")
+    detail = {k: report.get(k) for k in keys if report.get(k) is not None}
+    if status == "loaded":
+        return [Signal(SOURCE, Severity.INFO, file, "loaded", {"loader": report.get("loader"),
+                                                               "result_type": report.get("result_type")})]
     if status == "converted":
         return [Signal(SOURCE, Severity.INFO, file, "converted", {"tensor_count": report.get("tensor_count"),
                                                                  "output_bytes": report.get("output_bytes")})]

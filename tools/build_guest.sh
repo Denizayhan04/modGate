@@ -22,6 +22,13 @@ cp -a "$PYDIR" "$OUT/opt/modgate-guest/python"
 "$OUT/opt/modgate-guest/python/bin/python3.12" -I -m compileall -q -j 0 "$OUT/opt/modgate-guest/python/lib/python3.12" || true
 cp "$REPO/src/modgate/sandbox/guest.py" "$OUT/opt/modgate-guest/guest.py"
 ln -s usr/lib "$OUT/lib"; ln -s usr/lib64 "$OUT/lib64"; ln -s usr/bin "$OUT/bin"
+# Honeytokens: obviously fake secrets where malware looks for them. Any open of these paths is a finding
+# (rules.HONEYTOKENS); reading them succeeds so that the attempt is visible as a completed read.
+mkdir -p "$OUT/root/.ssh" "$OUT/home/sandbox/.ssh" "$OUT/home/sandbox/.aws"
+for f in root/.ssh/id_rsa home/sandbox/.ssh/id_rsa home/sandbox/.aws/credentials; do
+  echo "MODGATE-HONEYTOKEN: not a secret, planted to detect credential theft" > "$OUT/$f"
+done
+chmod -R a+rX "$OUT/root" "$OUT/home"
 printf 'sandbox:x:65534:65534:sandbox:/home/sandbox:/usr/sbin/nologin\n' > "$OUT/etc/passwd"
 printf 'sandbox:x:65534:\n' > "$OUT/etc/group"
 chmod 1777 "$OUT/tmp"

@@ -31,10 +31,26 @@ def test_clip_bounds_long_text():
 
 
 def test_guest_refuses_unknown_modes_without_touching_anything():
-    assert guest.main(["guest.py", "observe", "/nonexistent", "/nonexistent"]) == 2
+    assert guest.main(["guest.py", "bogus", "/nonexistent", "/nonexistent"]) == 2
     assert guest.main(["guest.py"]) == 2
 
 
 def test_report_is_written_atomically(tmp_path):
     guest.write_report(str(tmp_path), {"status": "x"})
     assert [p.name for p in tmp_path.iterdir()] == ["report.json"]
+
+
+def test_observe_failure_describes_missing_modules_as_data():
+    f = guest.observe_failure(ModuleNotFoundError("No module named 'sklearn'", name="sklearn"))
+    assert f["status"] == "load_failed" and f["kind"] == "missing_module" and f["missing_module"] == "sklearn"
+    assert guest.observe_failure(SystemExit(1))["kind"] == "exit_requested"
+    assert guest.observe_failure(MemoryError())["kind"] == "out_of_memory"
+    assert guest.observe_failure(ValueError("x"))["kind"] == "load_error"
+
+
+def test_observe_without_a_loadable_file_is_a_failure_report_not_a_crash(tmp_path):
+    # a file that is neither a zip nor a pickle: pickle.load raises, no torch is imported
+    junk = tmp_path / "junk"
+    junk.write_bytes(b"not a pickle at all")
+    r = guest.observe(str(junk))
+    assert r["status"] == "load_failed" and r["error_type"] and "duration_ms" in r

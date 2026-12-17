@@ -148,7 +148,7 @@ def test_rerun_replaces_signals_but_keeps_run_history(gate, pickle_intake):
 
 def test_unknown_intake_state_and_mode(gate, pickle_intake):
     with pytest.raises(ValueError):
-        run(gate, pickle_intake, FakeBackend(), mode="observe")
+        run(gate, pickle_intake, FakeBackend(), mode="bogus")
     _, reg, _ = gate
     reg.set_status(pickle_intake, Status.REJECTED, "t", "manual")
     with pytest.raises(SandboxStateError):
@@ -233,3 +233,51 @@ def test_gvisor_backend_garbled_report_counts_as_no_report(tmp_path):
     out = tmp_path / "out"
     out.mkdir()
     assert fake(tmp_path, body).run(job(tmp_path), out).report is None
+
+
+# --- observe mode: same contract, own stage, never mixed up with the convert run -----------------------
+
+LOADED = {"status": "loaded", "loader": "pickle.load", "result_type": "builtins.dict", "duration_ms": 3}
+
+
+def test_observe_records_under_its_own_stage_with_the_same_contract(gate, pickle_intake):
+    store, reg, audit = gate
+    res = run(gate, pickle_intake, FakeBackend(default=result(LOADED)), mode="observe")
+    assert {"observed", "stage_complete", "loaded"} <= set(kinds(res))
+    assert signals.load(reg, pickle_intake, stage="sandbox") == []
+    assert len(signals.load(reg, pickle_intake, stage="observe")) == len(res.signals)
+    (row,) = reg.query("SELECT * FROM sandbox_runs")
+    assert row["mode"] == "observe" and row["status"] == "loaded" and "release-FAKE" in row["runsc_version"]
+    assert audit.verify() == []
+
+
+def test_observe_behaviour_uses_the_same_rules(gate, pickle_intake):
+    trace = (FIX / "exec_clone_strace.log").read_text(encoding="utf-8")
+    res = run(gate, pickle_intake, FakeBackend(default=result(LOADED, strace=trace)), mode="observe")
+    assert "exec" in kinds(res, Severity.CRITICAL)
+
+
+def test_observe_load_failure_and_missing_module_are_suspicious(gate, pickle_intake):
+    failed = {"status": "load_failed", "kind": "missing_module", "missing_module": "sklearn", "error_type": "E"}
+    res = run(gate, pickle_intake, FakeBackend(default=result(failed)), mode="observe")
+    (s,) = [x for x in res.signals if x.kind == "load_failed"]
+    assert s.severity == Severity.SUSPICIOUS and s.evidence["missing_module"] == "sklearn"
+
+
+def test_both_modes_coexist_and_rerunning_one_keeps_the_other(gate, pickle_intake):
+    store, reg, _ = gate
+    run(gate, pickle_intake, with_move(gate, pickle_intake, result(CONVERTED)))
+    run(gate, pickle_intake, FakeBackend(default=result(LOADED)), mode="observe")
+    run(gate, pickle_intake, FakeBackend(default=result(LOADED)), mode="observe")
+    assert converted_path(store, pickle_intake, 0).read_bytes() == b"ST"
+    assert signals.load(reg, pickle_intake, stage="sandbox") and signals.load(reg, pickle_intake, stage="observe")
+    assert [r["mode"] for r in reg.query("SELECT mode FROM sandbox_runs ORDER BY id")] == [
+        "convert", "observe", "observe"]
+
+
+def test_observe_results_do_not_change_the_decision_unless_enabled(gate, pickle_intake):
+    store, reg, audit = gate
+    run(gate, pickle_intake, with_move(gate, pickle_intake, result(CONVERTED)))
+    run(gate, pickle_intake, FakeBackend(default=result(LOADED, strace=(FIX / "exec_clone_strace.log").read_text())),
+        mode="observe")
+    assert decide(store, reg, audit, pickle_intake, policy=load_policy()).verdict is Verdict.CONVERT_ONLY

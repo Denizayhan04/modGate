@@ -1,7 +1,13 @@
 """Guest program: runs ONLY inside the gVisor container, never on the host.
 
     python -I guest.py convert  /input/model /output
+    python -I guest.py observe  /input/model /output
     python -I guest.py selftest /input/model /output
+
+`observe` loads the model completely (torch.load(weights_only=False) or pickle.load) so that whatever it
+does at load time happens under observation: the host reads the behaviour from gVisor's syscall log, not
+from this program. The report is only a convenience: code inside the model runs in this very process
+and could forge it, so a verdict never relies on it. Nothing is repr()'d or called on the loaded object.
 
 `selftest` runs a fixed, harmless set of probes (it never opens the model) and reports what the
 container really enforces: user, capabilities, network, writable paths, memory and pid limits.
@@ -125,6 +131,53 @@ def convert(model_path: str, out_dir: str) -> dict:
         report["duration_ms"] = int((time.monotonic() - t0) * 1000)
 
 
+TORCH_MAGIC = 0x1950A86A20F9469CFC6C        # first pickle of the legacy (non-zip) torch format
+
+
+def observe_failure(e: BaseException) -> dict:
+    """Why the full load stopped, as data. A missing module is expected for models of other libraries."""
+    name = getattr(e, "name", None) if isinstance(e, ImportError) else None
+    if isinstance(e, ImportError):
+        kind = "missing_module"
+    elif isinstance(e, (SystemExit, KeyboardInterrupt)):
+        kind = "exit_requested"
+    elif isinstance(e, MemoryError):
+        kind = "out_of_memory"
+    else:
+        kind = "load_error"
+    return {"status": "load_failed", "kind": kind, "error_type": type(e).__name__,
+            "error": clip(f"{e}"), "missing_module": name}
+
+
+def observe(model_path: str) -> dict:
+    """Load the file completely. Zip -> torch.load; legacy torch is recognised by its first pickle."""
+    sys.path.insert(0, SITE)
+    t0 = time.monotonic()
+    report: dict = {"schema": SCHEMA, "mode": "observe", "status": "load_failed"}
+    try:
+        import pickle
+        import zipfile
+        if zipfile.is_zipfile(model_path):
+            import torch
+            report["torch"] = torch.__version__
+            obj, loader = torch.load(model_path, map_location="cpu", weights_only=False), "torch.load"
+        else:
+            with open(model_path, "rb") as f:
+                obj = pickle.load(f)
+            loader = "pickle.load"
+            if obj == TORCH_MAGIC:              # legacy torch file: the real objects follow the magic number
+                import torch
+                report["torch"] = torch.__version__
+                obj, loader = torch.load(model_path, map_location="cpu", weights_only=False), "torch.load(legacy)"
+        cls = type(obj)
+        report.update(status="loaded", loader=loader, result_type=clip(f"{cls.__module__}.{cls.__qualname__}"))
+    except BaseException as e:  # noqa: BLE001 - whatever the model does to stop the load is the finding
+        report.update(observe_failure(e))
+    finally:
+        report["duration_ms"] = int((time.monotonic() - t0) * 1000)
+    return report
+
+
 def _try(fn) -> str:
     try:
         fn()
@@ -212,10 +265,11 @@ def selftest(out_dir: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4 or argv[1] not in ("convert", "selftest"):
-        print("usage: guest.py convert|selftest <model> <out-dir>", file=sys.stderr)
+    if len(argv) != 4 or argv[1] not in ("convert", "observe", "selftest"):
+        print("usage: guest.py convert|observe|selftest <model> <out-dir>", file=sys.stderr)
         return 2
-    report = convert(argv[2], argv[3]) if argv[1] == "convert" else selftest(argv[3])
+    report = {"convert": lambda: convert(argv[2], argv[3]), "observe": lambda: observe(argv[2]),
+              "selftest": lambda: selftest(argv[3])}[argv[1]]()
     write_report(argv[3], report)
     return 0 if report["status"] != "guest_error" else 1
 

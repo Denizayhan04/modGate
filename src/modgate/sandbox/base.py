@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
 
-MODES = ("convert",)          # "observe" joins once the guest implements it
+MODES = ("convert", "observe")
 
 
 class SandboxError(Exception):

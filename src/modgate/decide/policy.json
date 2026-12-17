@@ -5,6 +5,8 @@
   "static_only_needs_dynamic": "REJECT",
   "dynamic_stage": "sandbox",
   "dynamic_suspicious": "REJECT",
+  "use_observe": false,
+  "observe_stage": "observe",
   "required_analyzers": ["picklescan", "modelscan", "fickling", "modelaudit", "opcode"],
   "require_authority_coverage": "opcode",
   "sources": {

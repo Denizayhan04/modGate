@@ -15,6 +15,8 @@ Per file, first match wins; the intake gets the most severe file verdict:
 
 CRITICAL from a source without reject authority counts as SUSPICIOUS; the stored signal is unchanged.
 In ``static_only`` mode dynamic signals are ignored and NEEDS_DYNAMIC becomes ``static_only_needs_dynamic``.
+Signals of the observe stage (full-load behaviour run) are recorded but ignored unless the policy sets
+``use_observe``; then observe is a second required dynamic stage judged by exactly the same rules.
 """
 from __future__ import annotations
 
@@ -81,6 +83,9 @@ def evaluate(files: list[dict], staged: list[tuple[str, Signal]], problems: list
     """``files`` are registry file rows; ``staged`` is ``signals.load_with_stage`` output."""
     if policy.mode == "static_only":
         staged = [(st, s) for st, s in staged if st != policy.dynamic_stage]
+    if not policy.use_observe:      # observe results are recorded but do not take part in decisions
+        staged = [(st, s) for st, s in staged if st != policy.observe_stage]
+    dyn_stages = [policy.dynamic_stage] + ([policy.observe_stage] if policy.use_observe else [])
     known = {f["path"] for f in files}
     reasons = [f"verify failed: {p}" for p in problems]
 
@@ -97,9 +102,9 @@ def evaluate(files: list[dict], staged: list[tuple[str, Signal]], problems: list
         if s.file not in known and s.severity is not Severity.INFO:
             reasons.append(f"{st}: {s.source} {s.kind} ({s.file or 'whole intake'})")
 
-    dynamic = [s for st, s in staged if st == policy.dynamic_stage]
-    dynamic_done = any(s.kind == "stage_complete" for s in dynamic)
-    verdicts = [_file_verdict(f, staged, bool(dynamic), dynamic_done, policy) for f in files]
+    present = {st for st, _ in staged if st in dyn_stages}
+    complete = {st for st, s in staged if st in dyn_stages and s.kind == "stage_complete"}
+    verdicts = [_file_verdict(f, staged, dyn_stages, present, complete, policy) for f in files]
     if problems:                    # the quarantine cannot be trusted, so neither can a hash match
         for v in verdicts:
             v.block_hash = False
@@ -109,7 +114,8 @@ def evaluate(files: list[dict], staged: list[tuple[str, Signal]], problems: list
     return Decision(worst, verdicts, reasons, policy.mode, policy.version, policy.sha256)
 
 
-def _file_verdict(f: dict, staged, has_dynamic: bool, dynamic_done: bool, policy: Policy) -> FileVerdict:
+def _file_verdict(f: dict, staged, dyn_stages: list[str], present: set[str], complete: set[str],
+                  policy: Policy) -> FileVerdict:
     path = f["path"]
     mine = [(st, s) for st, s in staged if s.file == path]
     errors = [s for _, s in mine if s.severity is Severity.ERROR]
@@ -143,11 +149,12 @@ def _file_verdict(f: dict, staged, has_dynamic: bool, dynamic_done: bool, policy
     why = _why("suspicious", suspicious) or [f"{f['format']} can carry code"]
     if policy.mode == "static_only":
         return out(Verdict(policy.static_only_needs_dynamic), why + ["static_only mode"])
-    if not has_dynamic:
+    if not set(dyn_stages) <= present:      # a required dynamic stage has not run yet
         return out(Verdict.NEEDS_DYNAMIC, why)
-    if not dynamic_done or not any(st == policy.dynamic_stage and s.kind == "observed" for st, s in mine):
+    if not set(dyn_stages) <= complete or not all(
+            any(st == d and s.kind == "observed" for st, s in mine) for d in dyn_stages):
         return out(Verdict.REJECT, ["dynamic analysis incomplete for this file"])
-    seen = [s for st, s in mine if st == policy.dynamic_stage and s.severity is not Severity.INFO]
+    seen = [s for st, s in mine if st in dyn_stages and s.severity is not Severity.INFO]
     if seen:
         return out(Verdict(policy.dynamic_suspicious), _why("dynamic", seen))
     return out(Verdict.CONVERT_ONLY, why + ["dynamic analysis clean"])

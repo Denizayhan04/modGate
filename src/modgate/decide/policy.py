@@ -24,6 +24,8 @@ class Policy:
     static_only_needs_dynamic: str
     dynamic_stage: str
     dynamic_suspicious: str
+    use_observe: bool                           # observe-stage signals count only when true
+    observe_stage: str
     required_analyzers: tuple[str, ...]
     require_authority_coverage: str | None
     critical_rejects: dict                      # source name -> "*" or frozenset of kinds
@@ -37,8 +39,8 @@ class Policy:
 
 
 def load_policy(path: Path = DEFAULT_PATH, *, mode: str | None = None,
-                static_only_needs_dynamic: str | None = None) -> Policy:
-    """``mode`` / ``static_only_needs_dynamic`` override the file (benchmark ablation)."""
+                static_only_needs_dynamic: str | None = None, use_observe: bool | None = None) -> Policy:
+    """``mode`` / ``static_only_needs_dynamic`` / ``use_observe`` override the file (benchmark ablation)."""
     raw = Path(path).read_bytes()
     try:
         d = json.loads(raw)
@@ -49,6 +51,8 @@ def load_policy(path: Path = DEFAULT_PATH, *, mode: str | None = None,
             static_only_needs_dynamic=static_only_needs_dynamic or d["static_only_needs_dynamic"],
             dynamic_stage=d["dynamic_stage"],
             dynamic_suspicious=d["dynamic_suspicious"],
+            use_observe=d["use_observe"] if use_observe is None else use_observe,
+            observe_stage=d["observe_stage"],
             required_analyzers=tuple(d["required_analyzers"]),
             require_authority_coverage=d["require_authority_coverage"],
             critical_rejects={
@@ -62,6 +66,8 @@ def load_policy(path: Path = DEFAULT_PATH, *, mode: str | None = None,
         raise PolicyError(f"unknown mode: {policy.mode!r}")
     if policy.static_only_needs_dynamic not in STATIC_ONLY_CHOICES:
         raise PolicyError(f"static_only_needs_dynamic must be one of {STATIC_ONLY_CHOICES}")
+    if not isinstance(policy.use_observe, bool):
+        raise PolicyError("use_observe must be true or false")
     if policy.dynamic_suspicious not in STATIC_ONLY_CHOICES:
         raise PolicyError(f"dynamic_suspicious must be one of {STATIC_ONLY_CHOICES}")
     return policy

@@ -244,3 +244,75 @@ def test_cli_exit_codes(gate, tmp_path, capsys):
     assert main(["--store", store, "decide", scanned(gate, make_pickle(tmp_path / "m.pkl"))]) == 5
     assert main(["--store", store, "decide", scanned(gate, canary(tmp_path))]) == 3
     assert "REJECT" in capsys.readouterr().out
+
+
+# --- observe stage: recorded, but only counted when the policy says so -------------------------------
+
+def add_observe(gate, iid, *findings, observed=True, complete=True):
+    _, reg, _ = gate
+    out = []
+    for f in reg.files(iid):
+        if observed:
+            out.append(Signal("sandbox@0", Severity.INFO, f["path"], "observed", {}))
+        out += [Signal("sandbox@0", sev, f["path"], kind, {}) for sev, kind in findings]
+    if complete:
+        out.append(Signal("sandbox@0", Severity.INFO, "", "stage_complete", {}))
+    signals.record(reg, iid, "observe", out)
+
+
+def test_observe_is_off_by_default_and_changes_nothing(tmp_path, gate):
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    add_dynamic(gate, iid)
+    add_observe(gate, iid, (Severity.CRITICAL, "exec"), (Severity.ERROR, "timeout"), complete=False)
+    assert load_policy().use_observe is False
+    assert run(gate, iid).verdict is Verdict.CONVERT_ONLY
+
+
+def test_observe_critical_rejects_when_enabled(tmp_path, gate):
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    add_dynamic(gate, iid)
+    add_observe(gate, iid, (Severity.CRITICAL, "exec"))
+    d = run(gate, iid, use_observe=True)
+    assert d.verdict is Verdict.REJECT and d.files[0].block_hash
+
+
+def test_enabled_observe_is_a_required_stage(tmp_path, gate):
+    _, reg, _ = gate
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    policy = load_policy(use_observe=True)
+
+    def verdict():                      # evaluate() is pure; decide() would move the intake
+        return evaluate(reg.files(iid), signals.load_with_stage(reg, iid), [], policy).verdict
+
+    add_dynamic(gate, iid)
+    assert verdict() is Verdict.NEEDS_DYNAMIC                      # observe not run yet
+    add_observe(gate, iid, complete=False)
+    assert verdict() is Verdict.REJECT                             # incomplete
+    add_observe(gate, iid)
+    assert verdict() is Verdict.CONVERT_ONLY                       # both clean
+
+
+def test_enabled_observe_alone_never_gives_convert_only(tmp_path, gate):
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    add_observe(gate, iid)
+    assert run(gate, iid, use_observe=True).verdict is Verdict.NEEDS_DYNAMIC
+
+
+def test_enabled_observe_suspicious_follows_dynamic_suspicious(tmp_path, gate):
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    add_dynamic(gate, iid)
+    add_observe(gate, iid, (Severity.SUSPICIOUS, "load_failed"))
+    assert run(gate, iid, use_observe=True).verdict is Verdict.REJECT
+
+
+def test_use_observe_must_be_boolean(tmp_path):
+    import json
+
+    from modgate.decide import PolicyError
+    from modgate.decide.policy import DEFAULT_PATH
+    bad = json.loads(DEFAULT_PATH.read_text())
+    bad["use_observe"] = "yes"
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps(bad))
+    with pytest.raises(PolicyError):
+        load_policy(path)
