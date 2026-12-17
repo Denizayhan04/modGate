@@ -103,7 +103,7 @@ class FileResult:
 
 def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: SandboxBackend | None = None,
               analyzers=None, vanilla: dict | None = None, limit: int | None = None, final: bool = False,
-              sandbox_timeout: int = 120, log=print) -> dict:
+              sandbox_timeout: int = 120, tmp_root: Path | None = None, log=print) -> dict:
     check_dataset_allowed(dataset, final)
     unknown = [s for s in systems if s not in SYSTEMS]
     if unknown:
@@ -119,7 +119,10 @@ def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: San
     pol_static = load_policy(mode="static_only")
     pol_full = load_policy(mode="full")
     results: list[FileResult] = []
-    root = Path(tempfile.mkdtemp(prefix="modgate-bench-"))
+    if tmp_root is not None:
+        Path(tmp_root).mkdir(parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix="modgate-bench-", dir=tmp_root))     # the sandbox wrapper only accepts jobs
+    #                                                                          under its allowed_roots
     try:
         for i, row in enumerate(rows, 1):
             path = _resolve(dataset, row["path"])
@@ -214,6 +217,9 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
         },
         "tables": tables,
         "files": [asdict(r) for r in results],
+        "sandbox_failed_files": sum(
+            any("sandbox_failed" in x for x in r.systems.get("modgate:full", {}).get("reasons", ()))
+            for r in results),
     }
 
 
@@ -225,6 +231,10 @@ def render(report: dict) -> str:
            f"manifest {m['manifest_sha256'][:12]}", "",
            "Positive = malicious. ModGate: blocked = anything but ACCEPT/CONVERT_ONLY; vanilla tools: exit code 1.",
            "TP detected = found by the tool; TP fail-closed = refused by an error, missing coverage or mode.", ""]
+    if report.get("sandbox_failed_files"):
+        out += [f"**WARNING: the sandbox failed on {report['sandbox_failed_files']} file(s); the modgate:full column "
+                "is not a valid full-pipeline result** (is the job directory under allowed_roots in "
+                "/etc/modgate/sandbox.conf? see --tmp-dir).", ""]
     for key in ("label", "corrected_label"):
         t = report["tables"][key]
         if key == "corrected_label" and t == report["tables"]["label"]:

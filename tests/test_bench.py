@@ -164,5 +164,20 @@ def test_raw_run_reports_the_plain_exit_code_and_uses_the_original_name(tmp_path
     f = tmp_path / "weights.safetensors"
     f.write_bytes(b"x")
     sc = PickleScanScanner(venv_root=tmp_path / "venvs")
-    assert sc.raw_run(f) == RawOutcome("ok", 1, sc.raw_run(f).duration_ms)    # the name was not normalized
+    out = sc.raw_run(f)
+    assert (out.status, out.exit_code) == ("ok", 1)                            # the name was not normalized
     assert PickleScanScanner(venv_root=tmp_path / "none").raw_run(f).status == "not_installed"
+
+
+def test_a_failing_sandbox_is_flagged_in_the_report(tmp_path):
+    from modgate.sandbox.base import SandboxError
+
+    class Down(FakeBackend):
+        def run(self, job, out_dir):
+            raise SandboxError("job path is outside the allowed roots")
+
+    d = make_dataset(tmp_path)
+    rep = run_bench(d, systems=("modgate:full",), analyzers=analyzers(), backend=Down(), vanilla=fake_vanilla(),
+                    tmp_root=tmp_path / "t", log=lambda *_: None)
+    assert rep["sandbox_failed_files"] == 2            # the two non-safe files; the safetensors never reaches it
+    assert "WARNING: the sandbox failed" in render(rep)

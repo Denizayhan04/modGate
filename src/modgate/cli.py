@@ -248,7 +248,9 @@ def cmd_bench(args) -> int:
         s for s in SYSTEMS if backend is not None or s != "modgate:full")
     try:
         report = run_bench(Path(args.dataset), systems=systems, backend=backend, limit=args.limit, final=args.final,
-                           sandbox_timeout=args.timeout)
+                           sandbox_timeout=args.timeout,
+                           tmp_root=Path(args.tmp_dir) if args.tmp_dir else (
+                               Path("modgate-store") / "bench" if backend is not None else None))
     except BenchError as e:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_ERR
@@ -369,6 +371,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--sandbox", action="store_true", help="also run the gVisor convert stage (modgate:full)")
     s.add_argument("--timeout", type=int, default=120, help="per-file sandbox timeout in seconds")
     s.add_argument("--limit", type=int, help="only the first N manifest rows")
+    s.add_argument("--tmp-dir", help="where the throwaway stores go (default with --sandbox: ./modgate-store/bench, "
+                                     "which the sandbox wrapper accepts)")
     s.add_argument("--final", action="store_true", help="allow a final test set (also needs policy frozen: true)")
     s.set_defaults(func=cmd_bench)
 
