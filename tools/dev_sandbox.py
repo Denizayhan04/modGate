@@ -64,6 +64,7 @@ def main(argv=None) -> int:
     p.add_argument("--mode", choices=MODES, default="convert")
     p.add_argument("--labels", nargs="+", default=["benign"])
     p.add_argument("--include-disputed", action="store_true")
+    p.add_argument("--timeout", type=int, default=60, help="seconds per file")
     p.add_argument("--store", type=Path, default=ROOT / "modgate-store" / "dev-sandbox")
     p.add_argument("--out", type=Path)
     p.add_argument("--limit", type=int)
@@ -85,7 +86,7 @@ def main(argv=None) -> int:
         store = Store(args.store / f"{i:03d}").ensure()
         reg, audit = Registry(store.db), AuditLog(store.audit)
         iid = intake(store, reg, audit, path).id
-        res = run_stage(store, reg, audit, iid, backend, mode=args.mode)
+        res = run_stage(store, reg, audit, iid, backend, mode=args.mode, timeout_s=args.timeout)
         run = reg.query("SELECT * FROM sandbox_runs WHERE intake_id = ?", (iid,))
         report = json.loads(run[0]["report"]) if run and run[0]["report"] else None
         outcome, detail = classify(report)
