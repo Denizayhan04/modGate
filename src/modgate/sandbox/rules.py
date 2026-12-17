@@ -10,13 +10,18 @@ Rule changes are data-driven (measured on the dev set) until the policy is froze
 from __future__ import annotations
 
 import posixpath
+import re
 
 from ..signals import Severity, Signal
 from .strace import Syscall, Trace
 
 SOURCE = "sandbox@1"
 WRITABLE = ("/tmp", "/output")
-GUEST_OUTPUTS = ("/output/report.json", "/output/.report.tmp", "/output/model.safetensors")   # the guest's own
+# Files the guest program itself creates, per mode. safetensors writes ``/output/.tmpXXXXXX`` and renames it;
+# in observe mode model code runs in the guest, so only the report files are expected.
+GUEST_OUTPUTS = {"convert": ("/output/report.json", "/output/.report.tmp", "/output/model.safetensors"),
+                 "observe": ("/output/report.json", "/output/.report.tmp")}
+SAFETENSORS_TMP = re.compile(r"/output/\.tmp[A-Za-z0-9_]{6}")
 HONEYTOKENS = ("/root", "/etc/shadow", "/etc/sudoers", "/proc/1/", ".ssh/", ".aws/", ".gnupg/", ".netrc",
                ".docker/config.json", ".kube/config", "/run/secrets", "/var/run/secrets")
 NETWORK_CALLS = ("connect", "bind", "listen", "accept", "accept4", "sendto", "sendmsg")
@@ -47,7 +52,11 @@ def _outcome(c: Syscall) -> str:
     return "failed" if c.ret < 0 else "succeeded"
 
 
-def call_signals(c: Syscall, file: str) -> list[Signal]:
+def _expected_output(path: str | None, mode: str) -> bool:
+    return path in GUEST_OUTPUTS[mode] or (mode == "convert" and bool(path and SAFETENSORS_TMP.fullmatch(path)))
+
+
+def call_signals(c: Syscall, file: str, mode: str = "convert") -> list[Signal]:
     ev = {"syscall": c.name, "outcome": _outcome(c), "errno": c.errno}
     out: list[Signal] = []
 
@@ -68,7 +77,7 @@ def call_signals(c: Syscall, file: str) -> list[Signal]:
     elif c.name in MUTATING or c.opens_for_writing:
         if not _writable(c.path):
             add(Severity.CRITICAL, "write_outside_sandbox", path=c.path, message=f"{c.name} {c.path}")
-        elif c.opens_for_writing and c.path not in GUEST_OUTPUTS:
+        elif c.opens_for_writing and not _expected_output(c.path, mode):
             # Allowed places, but nothing in a tensor conversion creates files there: a model that
             # does is writing files of its own choosing (found: picklecloak 0059_exp_2 writes /tmp/write).
             add(Severity.SUSPICIOUS, "write_temp", path=c.path, message=f"{c.name} {c.path}")
@@ -77,7 +86,7 @@ def call_signals(c: Syscall, file: str) -> list[Signal]:
     return out
 
 
-def behaviour_signals(trace: Trace, file: str) -> list[Signal]:
+def behaviour_signals(trace: Trace, file: str, mode: str = "convert") -> list[Signal]:
     """Signals for one traced run; an untrustworthy or empty trace is an ERROR (fail-closed)."""
     signals: list[Signal] = []
     if trace.unparsed:
@@ -87,7 +96,7 @@ def behaviour_signals(trace: Trace, file: str) -> list[Signal]:
         signals.append(Signal(SOURCE, Severity.ERROR, file, "trace_empty",
                               {"message": "no syscalls were logged; the run was not observed"}))
     for c in trace.calls:
-        signals.extend(call_signals(c, file))
+        signals.extend(call_signals(c, file, mode))
     return signals
 
 

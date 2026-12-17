@@ -116,7 +116,7 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
                               {"reason": f"backend_raised {type(e).__name__}: {e}"[:600]}))
             continue
         trace = strace.parse(res.strace)
-        found = rules.behaviour_signals(trace, rel) + rules.report_signals(res.wrapper, res.report, rel, mode)
+        found = rules.behaviour_signals(trace, rel, mode) + rules.report_signals(res.wrapper, res.report, rel, mode)
         status = (res.report or {}).get("status")
         if status == "converted" and res.converted is not None:
             target = converted_path(store, intake_id, i)

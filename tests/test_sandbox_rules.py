@@ -112,3 +112,14 @@ def test_real_exec_line_is_critical():
     assert len(ex) == 1 and ex[0].severity == Severity.CRITICAL and ex[0].evidence["path"] == "/usr/bin/true"
     assert ex[0].evidence["outcome"] == "succeeded"
     assert not [x for x in s if x.severity == Severity.ERROR]      # forks and threads are not findings
+
+
+def test_expected_outputs_depend_on_the_mode():
+    tmp = ("openat", "AT_FDCWD /tmp, 0x1 /output/.tmptQ7xL1, O_RDWR|O_CLOEXEC|O_CREAT|O_EXCL, 0o600", 5)
+    text = "".join(line("E", n, a) + line("X", n, a, r) for n, a, r in [tmp])
+    assert rules.behaviour_signals(strace.parse(text), "m", "convert") == []                  # safetensors' temp file
+    (s,) = rules.behaviour_signals(strace.parse(text), "m", "observe")                        # model code did this
+    assert s.kind == "write_temp"
+    other = ("openat", "AT_FDCWD /tmp, 0x1 /output/.tmpABC, O_RDWR|O_CREAT, 0o600", 5)         # wrong name length
+    text = "".join(line("E", n, a) + line("X", n, a, r) for n, a, r in [other])
+    assert [x.kind for x in rules.behaviour_signals(strace.parse(text), "m", "convert")] == ["write_temp"]
