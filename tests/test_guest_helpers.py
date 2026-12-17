@@ -54,3 +54,9 @@ def test_observe_without_a_loadable_file_is_a_failure_report_not_a_crash(tmp_pat
     junk.write_bytes(b"not a pickle at all")
     r = guest.observe(str(junk))
     assert r["status"] == "load_failed" and r["error_type"] and "duration_ms" in r
+
+
+def test_weights_only_allowlist_is_pinned_and_torch_only():
+    # Growing this list changes what a "tensors only" load accepts: it must be a visible, reviewed change.
+    assert guest.SAFE_GLOBALS == ("torch.torch_version.TorchVersion",)
+    assert all(g.startswith("torch.") for g in guest.SAFE_GLOBALS)

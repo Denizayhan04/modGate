@@ -312,7 +312,7 @@ sentry'yi çökertir (süreç sınırı onun thread'lerini de sayar); rapor yaz�
 olur, yani fail-closed.
 
 **Kipler.**
-- `convert`: `torch.load(weights_only=True)` ile yükler, safetensors yazar ve tensör eşitliğini doğrular.
+- `convert`: `torch.load(weights_only=True)` ile yükler (izin listesi: yalnızca `torch.torch_version.TorchVersion`, `guest.SAFE_GLOBALS`), safetensors yazar ve tensör eşitliğini doğrular.
   Yüklenemeyen model `load_failed` (SUSPICIOUS) olur ve engelleyen global kaydedilir. Sinyaller `sandbox`
   aşamasındadır; `decide/` bunu kullanır.
 - `observe`: modeli tam yükler (`weights_only=False` / `pickle.load`); ne yaptığı gVisor'un `--strace`

@@ -29,6 +29,11 @@ import sys
 import time
 
 SITE = "/opt/modgate-guest/site"
+# Globals added to torch's weights-only allowlist, as "module.name". Every entry must be a class of torch
+# itself that holds plain data. Added after measuring the dev set: checkpoints saved by newer torch store a
+# TorchVersion (a str subclass) and were refused only because of it. Growing this list is a policy
+# decision; tests/test_guest_helpers.py pins the exact contents.
+SAFE_GLOBALS = ("torch.torch_version.TorchVersion",)
 SCHEMA = 1
 MAX_TEXT = 2000
 
@@ -37,6 +42,16 @@ _GLOBAL_PATTERNS = (
     re.compile(r"Unsupported global: GLOBAL ([\w.]+)"),
 )
 _MISSING_ATTR = re.compile(r"Can't get attribute '([\w.]+)' on <module '([\w.]+)'")
+
+
+def resolve_safe_globals(names=SAFE_GLOBALS) -> list:
+    """Import each allowed global (torch is already importable here); a bad entry is an error, not skipped."""
+    import importlib
+    out = []
+    for dotted in names:
+        module, _, name = dotted.rpartition(".")
+        out.append(getattr(importlib.import_module(module), name))
+    return out
 
 
 def blocked_global(message: str) -> str | None:
@@ -100,9 +115,11 @@ def convert(model_path: str, out_dir: str) -> dict:
         import safetensors.torch as st
         import torch
         report["torch"] = torch.__version__
+        report["safe_globals"] = list(SAFE_GLOBALS)
         report["safetensors"] = __import__("safetensors").__version__
         try:
-            obj = torch.load(model_path, map_location="cpu", weights_only=True)
+            with torch.serialization.safe_globals(resolve_safe_globals()):
+                obj = torch.load(model_path, map_location="cpu", weights_only=True)
         except BaseException as e:  # noqa: BLE001 - every failure is data, never swallowed silently
             message = f"{e}"
             report.update(status="load_failed", error_type=type(e).__name__, error=clip(message),
