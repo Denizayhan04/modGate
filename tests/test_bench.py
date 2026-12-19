@@ -202,6 +202,10 @@ def test_only_pure_cloudpickle_code_objects_count_as_executable_code(tmp_path):
     assert not carries_executable_code(_staged(tmp_path, CLOUD_AND_OS))          # a real payload alongside
     assert not carries_executable_code(_staged(tmp_path, b"\x80\x02}."))        # clean pickle: nothing CRITICAL
     assert not carries_executable_code(_staged(tmp_path, b"\x80\x02cos\nsystem\n)R."))
+    # external scanners flag such files too (CRITICAL); that must not hide the pattern
+    from modgate.signals import Severity, Signal
+    extra = [("static", Signal("picklescan@1.0.5", Severity.CRITICAL, "f.pkl", "dangerous_import", {"module": "x"}))]
+    assert carries_executable_code(_staged(tmp_path, CLOUD) + extra)
 
 
 def test_bench_sets_executable_code_benign_files_aside_without_changing_the_main_tables(tmp_path):

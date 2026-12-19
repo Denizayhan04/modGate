@@ -192,13 +192,14 @@ def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol
 
 def carries_executable_code(staged) -> bool:
     """True if every CRITICAL finding of the opcode analyzer is cloudpickle building functions from code objects.
+    Only ``opcode`` is looked at: it is the one static source with reject authority; the external scanners' CRITICAL
+    counts as SUSPICIOUS in the decision (decide/), so their own opinions about the file do not matter here.
 
     Such a file is not malicious (cloudpickled training snapshots and fastai learners are common) but it ships
     arbitrary bytecode that no static check can vouch for, so ModGate blocks it. The benchmark reports it apart so
     the false-positive count of "benign" files is not mixed with files that legitimately cannot be released."""
-    crit = [s for st, s in staged if s.severity.value == "CRITICAL"]
-    return bool(crit) and all(s.source.startswith("opcode@") and s.evidence.get("module") == CODE_OBJECT_MODULE
-                              for s in crit)
+    crit = [s for st, s in staged if s.severity.value == "CRITICAL" and s.source.startswith("opcode@")]
+    return bool(crit) and all(s.evidence.get("module") == CODE_OBJECT_MODULE for s in crit)
 
 
 def _obs(o: Observation, reasons: list[str]) -> dict:
