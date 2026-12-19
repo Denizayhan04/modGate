@@ -469,6 +469,11 @@ kaynaktan tamamlanmadı). Hiçbir dosya modgate ile taranmadı, açılmadı veya
 
 1. Dev üzerinde son ölçüm: `python -m pytest -q`, `ruff check src tests tools` temiz; `modgate bench --dataset data/dev
    --sandbox` sonucu kayda alınır. Bu noktadan sonra kural değişikliği yoktur.
+   `python tools/freeze.py check` (salt okunur) bunu denetler: temiz çalışma ağacı, hâlâ `1-dev`, en son dev bench'in
+   **mevcut** kural dosyalarıyla koşulmuş olması, dev manifestinin aynısı, sandbox hatası olmaması, hash'li gereksinimler,
+   ara set dosyalarının varlığı, ara/held-out üzerinde önceki sonuç olmaması, ruff ve pytest. `tools/freeze.py manifest`
+   donan dosyaların SHA-256 listesini basar; `FREEZE.md`'ye (3. adım) eklenir. Donan küme: `decide/`, `static/`,
+   `sandbox/`, `convert/`, `bench/`, `formats.py`, `signals.py`, hash'li `tools/requirements-*.txt`, `tools/build_guest.sh`.
 2. `policy.json`'da `"frozen": true` ve `"version": "1"` (`1-dev` yerine). Bu değişiklik **tek başına** commit'lenir.
 3. O commit'e `git tag -a rules-v1` konur ve commit hash'i ayrı bir commit'te `data/interim/FREEZE.md` dosyasına
    yazılır (hash kendi commit'inin içine yazılamaz). Makaledeki "dondurma commit hash'i" budur.
