@@ -135,7 +135,8 @@ modgate --store ./modgate-store signals <id> [--json]
 Dört dış tarayıcının yanında ModGate'in kendi analizcisi `static/opcode.py` (`opcode@1`) süreç içinde çalışır ve
 yalnızca standart kütüphane kullanır. Pickle akışını `pickletools.genops` ile bayt düzeyinde gezer (hiçbir şey
 yüklenmez), küçük bir soyut yığınla `GLOBAL`/`STACK_GLOBAL`/`getattr`/`functools.partial` hedeflerini çözer; zip, gzip ve
-tar içindeki pickle'ları bellekte (diske yazmadan) boyut/oran/derinlik sınırlarıyla okur ve çözülen her `modül.ad`'ı kendi deny-list'ine
+tar içindeki pickle'ları, ayrıca joblib'in sıkıştırdığı akışları (gzip, zlib, bz2, xz, eski lzma; magic number'dan
+tanınır) bellekte (diske yazmadan) boyut/oran/derinlik sınırlarıyla okur; kesik veya bozuk akış `ERROR parse_error`dır ve çözülen her `modül.ad`'ı kendi deny-list'ine
 (`static/denylist.py`) ve izin listelerine (`static/allowlists/`) karşı denetler. `REJECT` yetkisi olan tek statik
 kaynak odur (çözülmüş `dangerous_import` için `CRITICAL`); dış tarayıcıların `CRITICAL`'ı `SUSPICIOUS` sayılır. Ayrıştırma
 hatası `ERROR parse_error`dır (fail-closed). `opcode` ayrı bir kurulum gerektirmez; `decide/` onu zorunlu analizci sayar.

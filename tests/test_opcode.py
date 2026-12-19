@@ -289,3 +289,91 @@ def test_related_but_ordinary_names_stay_unlisted(module, name):
 def test_every_deny_entry_names_its_source():
     from modgate.static.denylist import DENY, SOURCES
     assert set(DENY) == set(SOURCES) and all(len(s) > 12 for s in SOURCES.values())
+
+
+# --- joblib compressors: bz2, xz, legacy lzma, zlib (bytes are inflated in memory; nothing is loaded) -----------
+
+import bz2  # noqa: E402
+import gzip  # noqa: E402
+import io  # noqa: E402
+import lzma  # noqa: E402
+import tarfile  # noqa: E402
+import zlib  # noqa: E402
+
+CANARY = b"\x80\x02cos\nsystem\n(S'echo MODGATE_CANARY'\ntR."
+CLEAN = b"\x80\x02}q\x00(X\x01\x00\x00\x00aK\x01u."
+CODECS = {
+    "zlib": zlib.compress,
+    "bz2": bz2.compress,
+    "xz": lzma.compress,
+    "lzma": lambda b: lzma.compress(b, format=lzma.FORMAT_ALONE),
+    "gzip": gzip.compress,
+}
+
+
+@pytest.mark.parametrize("codec", CODECS)
+def test_compressed_canary_is_critical_like_the_plain_one(tmp_path, codec):
+    sigs = run(tmp_path, CODECS[codec](CANARY))
+    (hit,) = of_kind(sigs, "dangerous_import")
+    assert hit.severity is Severity.CRITICAL and not of_kind(sigs, "unsupported_format")
+    assert of_kind(sigs, "scanned") and not of_kind(sigs, "parse_error")
+
+
+@pytest.mark.parametrize("codec", CODECS)
+def test_compressed_clean_pickle_is_scanned_without_findings(tmp_path, codec):
+    sigs = run(tmp_path, CODECS[codec](CLEAN))
+    assert findings(sigs) == [] or {s.severity for s in findings(sigs)} == {Severity.INFO}
+    assert of_kind(sigs, "scanned") and not of_kind(sigs, "not_scanned")
+
+
+@pytest.mark.parametrize("codec", ["zlib", "bz2", "xz", "lzma"])
+def test_truncated_stream_is_a_parse_error_not_clean(tmp_path, codec):
+    data = CODECS[codec](CANARY * 50)
+    sigs = run(tmp_path, data[: len(data) // 2])
+    assert of_kind(sigs, "parse_error") and not of_kind(sigs, "scanned")
+
+
+@pytest.mark.parametrize("codec", ["zlib", "bz2", "xz", "lzma"])
+def test_decompression_bomb_hits_the_limit_without_inflating_it(tmp_path, codec):
+    bomb = CODECS[codec](CLEAN + b"\x00" * (50 << 20))                 # 50 MB of zeros, a few KB compressed
+    sigs = run(tmp_path, bomb, limits=Limits(max_member_bytes=1 << 20))
+    assert [s.evidence["reason"] for s in of_kind(sigs, "limit_exceeded")] == ["member_too_large"]
+    ratio = run(tmp_path, bomb, limits=Limits(ratio_floor=1 << 20, max_ratio=100))
+    assert of_kind(ratio, "limit_exceeded")
+
+
+def test_compression_inside_compression_respects_the_depth_limit(tmp_path):
+    data = CANARY
+    for _ in range(5):
+        data = zlib.compress(data)
+    sigs = run(tmp_path, data)
+    assert [s.evidence["reason"] for s in of_kind(sigs, "limit_exceeded")] == ["max_depth"]
+    assert not of_kind(run(tmp_path, zlib.compress(zlib.compress(CANARY))), "limit_exceeded")
+    assert of_kind(run(tmp_path, zlib.compress(zlib.compress(CANARY))), "dangerous_import")
+
+
+def test_compressed_pickle_inside_a_tar_member_is_found(tmp_path):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as tf:
+        blob = bz2.compress(CANARY)
+        info = tarfile.TarInfo("model.pkl")
+        info.size = len(blob)
+        tf.addfile(info, io.BytesIO(blob))
+    (hit,) = of_kind(run(tmp_path, buf.getvalue()), "dangerous_import")
+    assert hit.severity is Severity.CRITICAL and "unbz2" in hit.evidence["member"]
+
+
+@pytest.mark.parametrize("data", [b"x" + b"\x00" * 40, b"x\x9d" + b"abc" * 20, b"BZ" + b"hello" * 8,
+                                  b"\x5d\x01\x02" + b"q" * 30, b"\xfd7zXY" + b"q" * 30])
+def test_lookalike_bytes_are_not_mistaken_for_compressed_pickles(tmp_path, data):
+    from modgate.static.opcode import _compression
+    assert _compression(data[:8]) is None
+    sigs = run(tmp_path, data)
+    assert not of_kind(sigs, "dangerous_import") and not of_kind(sigs, "scanned")
+
+
+def test_protocol_pickles_never_look_compressed():
+    from modgate.static.opcode import _compression
+    for proto in range(6):
+        assert _compression(bytes([0x80, proto]) + b"N.") is None
+    assert _compression(b"cos\nsystem\n") is None and _compression(b"]q\x00.") is None

@@ -2,7 +2,7 @@
 
 ``pickletools.genops`` yields the opcode stream; a small abstract stack (strings, globals,
 tuples, everything else "unknown") resolves ``STACK_GLOBAL`` and ``getattr`` arguments.
-Pickles inside zip / gzip / tar containers are read into memory (never written to disk)
+Pickles inside zip / gzip / bz2 / xz / lzma / zlib / tar containers are read into memory (never written to disk)
 under size, ratio, depth and member-count limits; hitting a limit is an ``ERROR``.
 
 Signals (all carry ``location`` = opcode offset, and ``member`` inside containers):
@@ -21,7 +21,7 @@ Signals (all carry ``location`` = opcode offset, and ``member`` inside container
                                    torch stream, which starts with its magic number, is exempt)
     nested_payload     SUSPICIOUS  a bytes/str constant that is a pickle, zip or gzip (also base64);
                                    nested pickles are analysed too
-    parse_error        ERROR       genops failed, stack underflow, bad zip/gzip/tar
+    parse_error        ERROR       genops failed, stack underflow, bad zip/gzip/bz2/xz/lzma/zlib/tar
     limit_exceeded     ERROR       size / ratio / depth / member limit
     unsupported_format ERROR       unknown top-level content that is not a pickle (the runner turns
                                    this into INFO for files of unknown format)
@@ -34,8 +34,10 @@ from __future__ import annotations
 import ast
 import base64
 import binascii
+import bz2
 import gzip
 import io
+import lzma
 import os
 import pickletools
 import re
@@ -72,6 +74,41 @@ _PICKLE_STEMS = {"pickle", "data.pkl"}
 _NESTED_PICKLE = re.compile(rb"\x80[\x02-\x05]|c[A-Za-z_][\w.]*\n[A-Za-z_][\w.]*\n")
 _B64 = re.compile(r"[A-Za-z0-9+/=\s]+")
 _PROTO = re.compile(rb"\x80[\x00-\x05]")
+# joblib's compressors (numpy_pickle_utils): gzip, zlib, bz2, xz and legacy lzma ("alone"); the magic numbers are
+# those of the formats themselves. A protocol 0-5 pickle never starts with any of them (0x00 and 0xfd are not opcodes).
+_BZ2_MAGIC = re.compile(rb"BZh[1-9]")
+_XZ_MAGIC = b"\xfd7zXZ\x00"
+_LZMA_ALONE_MAGIC = b"\x5d\x00\x00"
+_ZLIB_SECOND_BYTES = frozenset({0x01, 0x5E, 0x9C, 0xDA})     # FLG of the four standard zlib compression levels
+
+
+def _compression(head: bytes) -> str | None:
+    """Name of the (non-gzip) compression whose magic starts ``head``, else None."""
+    if _BZ2_MAGIC.match(head):
+        return "bz2"
+    if head.startswith(_XZ_MAGIC):
+        return "xz"
+    if head.startswith(_LZMA_ALONE_MAGIC):
+        return "lzma"
+    if len(head) >= 2 and head[0] == 0x78 and head[1] in _ZLIB_SECOND_BYTES and (head[0] * 256 + head[1]) % 31 == 0:
+        return "zlib"
+    return None
+
+
+class _ZlibReader:
+    """File-like ``read(n)`` over a zlib stream that never inflates more than asked (no decompression bomb)."""
+
+    def __init__(self, f):
+        self.f, self.d = f, zlib.decompressobj()
+
+    def read(self, n: int) -> bytes:
+        out = bytearray()
+        while len(out) < n and not self.d.eof:
+            buf = self.d.unconsumed_tail or self.f.read(1 << 20)
+            if not buf:
+                raise EOFError("truncated zlib stream")
+            out += self.d.decompress(buf, n - len(out))
+        return bytes(out)
 
 
 @dataclass(frozen=True)
@@ -170,6 +207,9 @@ class OpcodeAnalyzer:
             return self._zip(f, member, ctx, depth)
         if head[:2] == b"\x1f\x8b":
             return self._gzip(f, member, ctx, depth, compressed)
+        kind = _compression(head)
+        if kind is not None:
+            return self._decompress(kind, f, member, ctx, depth, compressed)
         if head[:6] == b"\x93NUMPY":
             return self._npy(f, member, ctx, depth)
         f.seek(257)
@@ -197,7 +237,8 @@ class OpcodeAnalyzer:
         """Analyse one archive member held in memory (or skip it if it is not pickle-like)."""
         sniff = data[:8]
         known = (sniff[:4] in (b"PK\x03\x04", b"PK\x05\x06") or sniff[:2] == b"\x1f\x8b"
-                 or sniff[:6] == b"\x93NUMPY" or bool(_PROTO.match(sniff)) or data[257:262] == b"ustar")
+                 or sniff[:6] == b"\x93NUMPY" or bool(_PROTO.match(sniff)) or data[257:262] == b"ustar"
+                 or _compression(sniff) is not None)
         if not (known or _pickle_like(name)):
             ctx.skipped.append(name)
             return
@@ -244,6 +285,22 @@ class OpcodeAnalyzer:
             data = self._read_bounded(gzip.GzipFile(fileobj=f), ctx, label, max(compressed, 1))
         except (gzip.BadGzipFile, EOFError, OSError, zlib.error) as e:
             raise _Fail("parse_error", "bad_gzip", exception=f"{type(e).__name__}: {e}") from e
+        ctx.members_scanned += 1
+        self._route(io.BytesIO(data), label, ctx, depth + 1, len(data), committed=False)
+
+    def _decompress(self, kind: str, f, member, ctx: _Ctx, depth: int, compressed: int) -> None:
+        """bz2 / xz / lzma / zlib stream, inflated in memory under the same limits as gzip."""
+        label = f"{member}|un{kind}" if member else f"un{kind}"
+        try:
+            if kind == "bz2":
+                src = bz2.BZ2File(f)
+            elif kind == "zlib":
+                src = _ZlibReader(f)
+            else:
+                src = lzma.LZMAFile(f, format=lzma.FORMAT_XZ if kind == "xz" else lzma.FORMAT_ALONE)
+            data = self._read_bounded(src, ctx, label, max(compressed, 1))
+        except (OSError, EOFError, ValueError, zlib.error, lzma.LZMAError) as e:
+            raise _Fail("parse_error", f"bad_{kind}", exception=f"{type(e).__name__}: {e}") from e
         ctx.members_scanned += 1
         self._route(io.BytesIO(data), label, ctx, depth + 1, len(data), committed=False)
 
