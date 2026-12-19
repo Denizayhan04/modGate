@@ -46,6 +46,7 @@ VANILLA = ("picklescan", "modelscan", "fickling", "modelaudit")
 SYSTEMS = ("modgate:static_only", "modgate:full") + VANILLA
 FINAL_SETS = ("heldout", "interim")           # data/<name>: run once, after the freeze
 DYNAMIC_STAGES = {"sandbox", "observe"}
+CODE_OBJECT_MODULE = "cloudpickle.cloudpickle"   # builds functions from bytecode embedded in the pickle
 
 
 class BenchError(Exception):
@@ -99,6 +100,7 @@ class FileResult:
     corrected_label: str
     format: str
     systems: dict[str, dict]
+    executable_code: bool = False
 
 
 def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: SandboxBackend | None = None,
@@ -184,7 +186,19 @@ def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol
         if name in systems:
             raw = vanilla[name].raw_run(quarantined)
             out[name] = _obs(vanilla_observation(raw, raw.duration_ms), [])
-    return FileResult(row["path"], row["label"], corrected_label(row), f["format"], out)
+    return FileResult(row["path"], row["label"], corrected_label(row), f["format"], out,
+                      carries_executable_code(static_staged))
+
+
+def carries_executable_code(staged) -> bool:
+    """True if every CRITICAL finding of the opcode analyzer is cloudpickle building functions from code objects.
+
+    Such a file is not malicious (cloudpickled training snapshots and fastai learners are common) but it ships
+    arbitrary bytecode that no static check can vouch for, so ModGate blocks it. The benchmark reports it apart so
+    the false-positive count of "benign" files is not mixed with files that legitimately cannot be released."""
+    crit = [s for st, s in staged if s.severity.value == "CRITICAL"]
+    return bool(crit) and all(s.source.startswith("opcode@") and s.evidence.get("module") == CODE_OBJECT_MODULE
+                              for s in crit)
 
 
 def _obs(o: Observation, reasons: list[str]) -> dict:
@@ -196,10 +210,15 @@ def _obs(o: Observation, reasons: list[str]) -> dict:
 
 def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, policy, limit) -> dict:
     tables = {}
-    for key, title in (("label", "original labels"), ("corrected_label", "disputed labels corrected")):
+    kept = [r for r in results if not (r.label == "benign" and r.executable_code)]
+    for key, title, subset in (
+            ("label", "original labels", results),
+            ("corrected_label", "disputed labels corrected", results),
+            ("set_aside", "benign files that carry executable code (cloudpickle code objects) set aside", kept)):
+        label = "label" if key == "set_aside" else key
         tables[key] = {"title": title, "systems": {
-            s: summarize([(getattr(r, key), Observation(**{k: v for k, v in r.systems[s].items() if k != "reasons"}))
-                          for r in results]) for s in systems}}
+            s: summarize([(getattr(r, label), Observation(**{k: v for k, v in r.systems[s].items() if k != "reasons"}))
+                          for r in subset]) for s in systems}}
     return {
         "meta": {
             "created": utcnow_iso(), "dataset": str(dataset), "manifest_sha256": sha256_file(mf), "files": len(results),
@@ -216,6 +235,7 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
             "sandbox": backend.describe() if backend is not None else None,
         },
         "tables": tables,
+        "executable_code_benign": len(results) - len(kept),
         "files": [asdict(r) for r in results],
         "sandbox_failed_files": sum(
             any("sandbox_failed" in x for x in r.systems.get("modgate:full", {}).get("reasons", ()))
@@ -235,10 +255,12 @@ def render(report: dict) -> str:
         out += [f"**WARNING: the sandbox failed on {report['sandbox_failed_files']} file(s); the modgate:full column "
                 "is not a valid full-pipeline result** (is the job directory under allowed_roots in "
                 "/etc/modgate/sandbox.conf? see --tmp-dir).", ""]
-    for key in ("label", "corrected_label"):
+    for key in ("label", "corrected_label", "set_aside"):
         t = report["tables"][key]
-        if key == "corrected_label" and t == report["tables"]["label"]:
+        if key != "label" and t["systems"] == report["tables"]["label"]["systems"]:
             continue
+        if key == "set_aside":
+            t = {**t, "title": f"{t['title']} ({report['executable_code_benign']} files; the others unchanged)"}
         out += [f"## {t['title']}", "", table(t["systems"]), ""]
     out += ["## tool versions and settings", "", "```", json.dumps({k: m[k] for k in (
         "modgate_analyzers", "modgate_settings", "vanilla", "sandbox")}, indent=1), "```", ""]

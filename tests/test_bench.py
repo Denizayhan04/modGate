@@ -181,3 +181,50 @@ def test_a_failing_sandbox_is_flagged_in_the_report(tmp_path):
                     tmp_root=tmp_path / "t", log=lambda *_: None)
     assert rep["sandbox_failed_files"] == 2            # the two non-safe files; the safetensors never reaches it
     assert "WARNING: the sandbox failed" in render(rep)
+
+
+# --- benign files that carry executable code (cloudpickle code objects) -----------------------------------
+
+CLOUD = b"\x80\x02ccloudpickle.cloudpickle\n_make_function\n)R."                   # harmless bytes, never loaded
+CLOUD_AND_OS = b"\x80\x02ccloudpickle.cloudpickle\n_make_function\n)R0cos\nsystem\n(S'echo MODGATE_CANARY'\ntR."
+
+
+def _staged(tmp_path, data):
+    from modgate.static.opcode import OpcodeAnalyzer
+    p = tmp_path / "f.pkl"
+    p.write_bytes(data)
+    return [("static", s) for s in OpcodeAnalyzer().analyze(p, rel="f.pkl")]
+
+
+def test_only_pure_cloudpickle_code_objects_count_as_executable_code(tmp_path):
+    from modgate.bench import carries_executable_code
+    assert carries_executable_code(_staged(tmp_path, CLOUD))
+    assert not carries_executable_code(_staged(tmp_path, CLOUD_AND_OS))          # a real payload alongside
+    assert not carries_executable_code(_staged(tmp_path, b"\x80\x02}."))        # clean pickle: nothing CRITICAL
+    assert not carries_executable_code(_staged(tmp_path, b"\x80\x02cos\nsystem\n)R."))
+
+
+def test_bench_sets_executable_code_benign_files_aside_without_changing_the_main_tables(tmp_path):
+    d = make_dataset(tmp_path)
+    p = d / "files" / "snap.pkl"
+    p.write_bytes(CLOUD)
+    with open(d / "MANIFEST.tsv", "a") as f:
+        f.write(f"{sha256_file(p)}\tbenign\tsyn\t{p}\t\t\n")
+    rep = run_bench(d, systems=("modgate:static_only", "picklescan"), analyzers=analyzers(), vanilla=fake_vanilla(),
+                    log=lambda *_: None)
+    flagged = [f["path"] for f in rep["files"] if f["executable_code"]]
+    assert flagged == [str(p)] and rep["executable_code_benign"] == 1
+    main, aside = rep["tables"]["label"]["systems"]["modgate:static_only"], \
+        rep["tables"]["set_aside"]["systems"]["modgate:static_only"]
+    assert main["benign"] == aside["benign"] + 1 and main["FP"] == aside["FP"] + 1      # the snapshot was an FP
+    assert main["TP"] == aside["TP"]                                                     # malicious rows untouched
+    assert "set aside" in render(rep)
+
+
+def test_dev_manifest_marks_exactly_the_executable_code_files():
+    import csv
+    root = Path(__file__).parents[1]
+    with open(root / "data" / "dev" / "MANIFEST.tsv", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    tagged = [r for r in rows if (r.get("notes") or "").startswith("executable_code:")]
+    assert len(tagged) == 12 and all(r["label"] == "benign" and not r["label_dispute"] for r in tagged)

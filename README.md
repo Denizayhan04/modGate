@@ -429,7 +429,17 @@ dışı). ModGate için pozitif = ACCEPT/CONVERT_ONLY dışı her karar.
 Çıktı (`bench-results/<set>-<zaman>/results.md` ve `results.json`, git dışı) ModelShield Tablo 4 düzenindedir: TP, TN,
 FP, FN, P/R/F1, kapsama oranı, süre (ort/medyan/p90/maks). Zararlı dosyalarda tespit ve fail-closed ret ayrıdır:
 *TP detected* aracın kendisinin bulduğu, *TP fail-closed* hata/kapsama yokluğu/mod yüzünden reddedilen; `R(detect)` yalnızca
-birincisini sayar. Orijinal etiketler ve `label_dispute` düzeltilmiş etiketler için iki tablo üretilir. Sonuç dosyası araç
+birincisini sayar. Orijinal etiketler ve `label_dispute` düzeltilmiş etiketler için iki tablo üretilir.
+
+**Çalıştırılabilir kod taşıyan benign dosyalar.** Dev setinde "benign" etiketli 12 dosya (11 `garage` RL anlık görüntüsü,
+1 fastai `Learner`) `cloudpickle` ile serileştirilmiş fonksiyonlar, yani pickle'a gömülü bytecode içerir
+(`cloudpickle._make_function` + `CodeType`). Zararlı değildir ama statik olarak doğrulanamayan keyfi kod taşır; opcode bunları
+CRITICAL sayar, v1'de `weights_only` yüklemesi de reddeder, picklescan ve modelaudit de işaretler. Kural gevşetilmedi.
+Bu dosyalar `MANIFEST.tsv`'de `notes` sütununda `executable_code:` ile işaretlidir (etiket değişmez; `label_dispute`
+"malicious" öneren itirazlar içindir ve bunlara uygun değildir). `bench` aynı kuralı sinyallerden otomatik uygular (bir
+dosyanın tüm CRITICAL bulguları cloudpickle kod nesneleriyse) ve üçüncü bir tablo basar: bu dosyalar çıkarılınca FP/TN/P/F1
+nasıl değişir. Ana tablolar etkilenmez. Ara sette de aynı otomatik kural geçerlidir; ara set manifestine geriye dönük
+etiket yazılmaz. Sonuç dosyası araç
 sürümlerini, komut satırlarını, policy sürümü/hash'ini, git commit'ini (kirli ağaç işaretiyle), manifest hash'ini ve
 sandbox/runsc bilgisini içerir. `--sandbox` açıkken geçici depo `./modgate-store/bench` altına konur (sarmalayıcı yalnızca
 `allowed_roots` altındaki işleri kabul eder); sandbox bir dosyada bile başarısız olursa sonuç uyarı taşır. Bütün dev seti
