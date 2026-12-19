@@ -254,3 +254,38 @@ def test_cloudpickle_function_builders_stay_critical(tmp_path, name):
     (hit,) = of_kind(run(tmp_path, sg.global_call("cloudpickle.cloudpickle", name, protocol=2)),
                      "dangerous_import")
     assert hit.severity is Severity.CRITICAL
+
+
+# --- gadgets found in the first dev measurement (each entry in denylist.py cites its upstream source) ---------
+
+NEW_GADGETS = [
+    ("doctest", "_normalize_module"), ("xmlrpc.server", "resolve_dotted_attribute"),
+    ("unittest.mock", "_dot_lookup"), ("unittest.mock", "_importer"), ("trace", "CoverageResults"),
+    ("lib2to3.refactor", "RefactoringTool"), ("lib2to3.tests.test_refactor", "TestRefactoringTool"),
+    ("lib2to3.fixer_util", "attr_chain"), ("sympy.parsing.sympy_parser", "eval_expr"),
+    ("sympy.parsing.sympy_parser", "parse_expr"), ("sympy.core.sympify", "sympify"), ("sympy", "lazy_function"),
+    ("sympy.core.cache", "lazy_function"), ("sympy.external.importtools", "import_module"),
+    ("sympy.external.tests.test_codegen", "try_run"), ("numpy.distutils.cpuinfo", "command_info"),
+    ("numpy.distutils.command.build_src", "subst_vars"), ("numpy.lib.npyio", "loadtxt"), ("numpy", "load"),
+    ("numpy.lib._npyio_impl", "genfromtxt")]
+NOT_GADGETS = [("numpy.core.multiarray", "_reconstruct"), ("numpy", "ndarray"), ("numpy", "dtype"),
+               ("numpy._core.multiarray", "scalar"), ("sympy.core.symbol", "Symbol"), ("sympy.core.numbers", "Integer"),
+               ("xmlrpc.client", "Fault"), ("unittest.mock", "Mock"), ("trace", "Trace"), ("doctest", "DocTest"),
+               ("collections", "OrderedDict")]
+
+
+@pytest.mark.parametrize("module,name", NEW_GADGETS)
+def test_newly_listed_gadgets_are_critical(tmp_path, module, name):
+    data = b"\x80\x02c" + module.encode() + b"\n" + name.encode() + b"\n)R."       # bytes only; never loaded
+    (hit,) = of_kind(run(tmp_path, data), "dangerous_import")
+    assert hit.severity is Severity.CRITICAL and is_denied_path(f"{module}.{name}")
+
+
+@pytest.mark.parametrize("module,name", NOT_GADGETS)
+def test_related_but_ordinary_names_stay_unlisted(module, name):
+    assert not is_denied_path(f"{module}.{name}")
+
+
+def test_every_deny_entry_names_its_source():
+    from modgate.static.denylist import DENY, SOURCES
+    assert set(DENY) == set(SOURCES) and all(len(s) > 12 for s in SOURCES.values())

@@ -19,6 +19,13 @@ ALL = "*"
 PS = "picklescan 1.0.5 picklescan/scanner.py"
 MS = "modelscan 0.8.8 modelscan/settings.py"
 P02 = "prompts/02-opcode-analizi-ve-dev-seti.md (Bölüm A tablosu)"
+# Added after the first dev measurement (12 malicious dev files only reached REJECT through the sandbox). Each entry
+# below names the upstream source line that makes it a gadget; none is something a model weight file references.
+CPY312 = "CPython 3.12.16 Lib/"
+CPY38 = "CPython v3.8.18 Lib/"
+SYMPY = "sympy 1.12 sympy/"
+NP1 = "numpy v1.26.4 numpy/"
+NP2 = "numpy 2.5.5 numpy/lib/_npyio_impl.py"
 
 # module -> "*" or frozenset of names;  value 2: source
 _RAW: dict[str, tuple[object, str]] = {
@@ -66,12 +73,39 @@ _RAW: dict[str, tuple[object, str]] = {
     "logging": (frozenset({"FileHandler"}), f"{PS} (creates files)"),
     "_io": (frozenset({"FileIO"}), f"{PS} (reads arbitrary files)"),
     "code": (frozenset({"InteractiveInterpreter.runcode"}), f"{PS}"),
-    "doctest": (frozenset({"debug_script"}), f"{PS}"),
+    "doctest": (frozenset({"debug_script", "_normalize_module"}),
+                f"{PS} (debug_script) ; {CPY312}doctest.py:207 (_normalize_module: __import__ of a string)"),
     "ensurepip": (frozenset({"_run_pip"}), f"{PS}"),
     "imaplib": (frozenset({"IMAP4_stream"}), f"{PS} (runs a command)"),
     "pkgutil": (frozenset({"resolve_name"}), f"{PS} (resolves any attribute)"),
     "uuid": (ALL, f"{PS} (uuid._get_command_stdout runs commands)"),
-    "trace": (frozenset({"Trace.run", "Trace.runctx"}), f"{PS}"),
+    "trace": (frozenset({"Trace.run", "Trace.runctx", "CoverageResults"}),
+              f"{PS} (Trace.run*) ; {CPY312}trace.py:174-175 (CoverageResults(infile=...) pickle.load()s a file)"),
+    "xmlrpc.server": (frozenset({"resolve_dotted_attribute"}),
+                      f"{CPY312}xmlrpc/server.py:124 (walks any dotted attribute path, like pkgutil.resolve_name)"),
+    "unittest.mock": (frozenset({"_dot_lookup", "_importer"}),
+                      f"{CPY38}unittest/mock.py:1213-1229 (__import__ of a string + getattr chain; "
+                      "replaced by pkgutil.resolve_name in 3.9 but still importable from old-Python pickles)"),
+    "lib2to3": (ALL, f"{PS} (lib2to3.pgen2.*) ; {CPY312}lib2to3/refactor.py:33,230 (__import__ of fixer names), "
+                     ":324 (refactor_file reads and writes files), fixer_util.py:191 (attr_chain); "
+                     "a source-rewriting tool removed in Python 3.13"),
+    "sympy.parsing.sympy_parser": (frozenset({"eval_expr", "parse_expr"}),
+                                   f"{SYMPY}parsing/sympy_parser.py:906 (eval of a string), :911"),
+    "sympy.core.sympify": (frozenset({"sympify"}), f"{SYMPY}core/sympify.py:495 (string -> parse_expr -> eval)"),
+    "sympy": (frozenset({"sympify", "parse_expr", "lazy_function"}),
+              f"{SYMPY}__init__.py:30 (re-exports of the sympy.core.sympify / parsing / cache entries)"),
+    "sympy.core.cache": (frozenset({"lazy_function"}),
+                         f"{SYMPY}core/cache.py:179 (getattr(import_module(module), name): import + attribute)"),
+    "sympy.external.importtools": (ALL, f"{SYMPY}external/importtools.py:87-90 (import_module wraps __import__)"),
+    "sympy.external.tests.test_codegen": (ALL, f"{SYMPY}external/tests/test_codegen.py:125 "
+                                               "(try_run: subprocess.call(shell=True))"),
+    "numpy.distutils": (ALL, f"{NP1}distutils/cpuinfo.py:37-44 (command_info runs shell commands via "
+                             f"subprocess.getstatusoutput), distutils/command/build_src.py:25-36 (subst_vars reads "
+                             "and writes files); a build system, absent from numpy 2.5"),
+    "numpy": (frozenset({"load", "loadtxt", "genfromtxt", "fromregex"}),
+              f"{NP2}:312 (load: pickle.load when allow_pickle), :1120, :1735, :1632 (open a file by name)"),
+    "numpy.lib.npyio": (frozenset({"load", "loadtxt", "genfromtxt", "fromregex"}), f"{NP2} (same functions)"),
+    "numpy.lib._npyio_impl": (frozenset({"load", "loadtxt", "genfromtxt", "fromregex"}), f"{NP2} (same functions)"),
     "cloudpickle.cloudpickle": (
         frozenset({"_builtin_type", "_make_function", "_function_setstate", "_make_cell",
                    "_make_empty_cell", "subimport"}), f"{PS} (builds functions from code objects)"),
