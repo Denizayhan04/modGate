@@ -56,6 +56,22 @@ _SEVERITY = {
     "OVERTLY_MALICIOUS": Severity.CRITICAL,
 }
 
+_RANK = {None: 0, Severity.SUSPICIOUS: 1, Severity.CRITICAL: 2}
+
+
+def _json_values(text: str) -> list[dict]:
+    """All JSON objects of ``text``, which may hold several back to back (one per pickle of the stream)."""
+    dec, i, out = json.JSONDecoder(), 0, []
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i >= len(text):
+            return out
+        obj, i = dec.raw_decode(text, i)
+        if not isinstance(obj, dict):
+            raise TypeError("report is not an object")
+        out.append(obj)
+
 
 class FicklingScanner(ExternalScanner):
     name = "fickling"
@@ -99,12 +115,18 @@ class FicklingScanner(ExternalScanner):
         if not run.report:
             raise ScanFailure("missing_report")
         try:
-            data = json.loads(run.report)
-            name = str(data["severity"])
+            datas = _json_values(run.report)
+            names = [str(d["severity"]) for d in datas]
         except (json.JSONDecodeError, KeyError, TypeError) as e:
             raise ScanFailure("unparsable_report", detail=str(e), report_tail=tail(run.report)) from e
-        if name not in _SEVERITY:
-            raise ScanFailure("unknown_severity", severity=name)
+        if not datas:
+            raise ScanFailure("missing_report")
+        unknown = [n for n in names if n not in _SEVERITY]
+        if unknown:
+            raise ScanFailure("unknown_severity", severity=unknown[0])
+        # fickling writes one report per pickle of a multi-pickle stream (legacy torch.save); the worst one decides
+        worst = max(range(len(names)), key=lambda i: _RANK[_SEVERITY[names[i]]])
+        data, name = datas[worst], names[worst]
         sev = _SEVERITY[name]
         out: list[Signal] = []
         if sev is not None:
@@ -113,5 +135,5 @@ class FicklingScanner(ExternalScanner):
                                 results=data.get("detailed_results", {})))
         elif run.exit_code == 1:  # exit says unsafe but report says safe: inconsistent
             raise ScanFailure("inconsistent_result", severity=name)
-        out.append(self.coverage(rel, run, True, severity=name))
+        out.append(self.coverage(rel, run, True, severity=name, pickles=len(datas)))
         return out

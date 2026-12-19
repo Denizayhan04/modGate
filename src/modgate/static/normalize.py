@@ -31,8 +31,27 @@ CANONICAL_SUFFIX = {
 }
 
 
-def normalized_name(name: str, fmt: str | None) -> str:
+# Legacy ``torch.save`` (pre-1.6) streams start with a pickled magic number and then hold several pickles followed by
+# raw storage bytes; scanners only handle that layout under a torch-style name, a ``.pkl`` name makes picklescan stop
+# at the first non-pickle byte.
+LEGACY_TORCH_MAGIC = bytes.fromhex("80028a0a6cfc9c46f9206aa850")  # PROTO 2, LONG1 0x1950a86a20f9469cfc6c, ...
+LEGACY_TORCH_SUFFIX = ".bin"
+
+
+def is_legacy_torch(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return f.read(len(LEGACY_TORCH_MAGIC)) == LEGACY_TORCH_MAGIC
+    except OSError:
+        return False
+
+
+def normalized_name(name: str, fmt: str | None, legacy_torch: bool = False) -> str:
     suffix = CANONICAL_SUFFIX.get(fmt or "")
+    if legacy_torch and fmt == Format.PICKLE.value:
+        suffix = LEGACY_TORCH_SUFFIX
+        if Path(name).suffix.lower() in (".bin", ".pt", ".pth"):
+            return Path(name).name
     p = Path(name)
     if suffix is None or p.suffix.lower() == suffix:
         return p.name
@@ -42,7 +61,7 @@ def normalized_name(name: str, fmt: str | None) -> str:
 @contextmanager
 def normalized(path: Path, fmt: str | None, enabled: bool = True) -> Iterator[Path]:
     """Yield ``path`` itself, or a temporary link/copy carrying the canonical suffix."""
-    name = normalized_name(path.name, fmt) if enabled else path.name
+    name = normalized_name(path.name, fmt, is_legacy_torch(path)) if enabled else path.name
     if name == path.name:
         yield path
         return

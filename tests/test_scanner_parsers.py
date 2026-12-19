@@ -211,3 +211,53 @@ def test_fickling_other_crashes_stay_errors(stderr):
     run = RunResult(exit_code=1, stdout="", stderr=stderr, report=None, target="m.pkl")
     with pytest.raises(ScanFailure):
         FicklingScanner().parse(run, "m.pkl")
+
+
+# --- multi-pickle streams (legacy torch.save): fickling writes one JSON report per pickle ---------------------
+
+def _fk(*severities, exit_code=1, tail=""):
+    body = "".join(json.dumps({"severity": s, "analysis": "x", "detailed_results": {}}, indent=4) for s in severities)
+    return RunResult(exit_code, "", "", body + tail, "m.pkl")
+
+
+def test_fickling_concatenated_reports_worst_severity_decides():
+    sigs = FicklingScanner().parse(_fk("LIKELY_SAFE", "LIKELY_UNSAFE", "LIKELY_SAFE"), "m.pkl")
+    assert [s.kind for s in sigs] == ["fickling_finding", "scanned"]
+    assert sigs[0].severity == Severity.CRITICAL and sigs[1].evidence["pickles"] == 3
+    only_safe = FicklingScanner().parse(_fk("LIKELY_SAFE", "LIKELY_SAFE", exit_code=0), "m.pkl")
+    assert [s.kind for s in only_safe] == ["scanned"]
+    assert FicklingScanner().parse(_fk("LIKELY_SAFE", "SUSPICIOUS"), "m.pkl")[0].severity == Severity.SUSPICIOUS
+
+
+@pytest.mark.parametrize("run", [
+    _fk("LIKELY_SAFE", tail="{broken"),
+    _fk("LIKELY_SAFE", "NOT_A_SEVERITY"),
+    _fk(),
+    RunResult(1, "", "", "[1]", "m.pkl"),
+], ids=["trailing_garbage", "unknown_severity_in_later_report", "empty", "not_an_object"])
+def test_fickling_concatenated_reports_stay_fail_closed(run):
+    with pytest.raises(ScanFailure):
+        FicklingScanner().parse(run, "m.pkl")
+
+
+def test_fickling_exit_unsafe_with_only_safe_reports_is_inconsistent():
+    with pytest.raises(ScanFailure):
+        FicklingScanner().parse(_fk("LIKELY_SAFE", "LIKELY_SAFE", exit_code=1), "m.pkl")
+
+
+# --- legacy torch streams keep a torch-style name so picklescan reads past the first pickle -------------------
+
+def test_normalize_keeps_a_torch_name_for_legacy_torch_streams(tmp_path):
+    from modgate.static.normalize import LEGACY_TORCH_MAGIC, normalized_name
+    from modgate.static.normalize import normalized as norm
+    legacy = tmp_path / "pytorch_model.pkl"
+    legacy.write_bytes(LEGACY_TORCH_MAGIC + b"." + b"\x00" * 8)
+    with norm(legacy, "pickle") as p:
+        assert p.suffix == ".bin"
+    plain = tmp_path / "model.bin"
+    plain.write_bytes(b"\x80\x02}.")
+    with norm(plain, "pickle") as p:
+        assert p.suffix == ".pkl"                                  # ordinary pickles still get .pkl
+    assert normalized_name("a.pt", "pickle", legacy_torch=True) == "a.pt"
+    assert normalized_name("a.bin", "pickle", legacy_torch=False) == "a.pkl"
+    assert normalized_name("a.pkl", "pytorch_zip", legacy_torch=True) == "a.pt"   # only plain pickle streams
