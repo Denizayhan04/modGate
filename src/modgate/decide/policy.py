@@ -17,6 +17,23 @@ class PolicyError(ValueError):
 
 
 @dataclass(frozen=True)
+class DetectorProfile:
+    """The "detector" profile: what counts as an alarm (the rest is only reported)."""
+    static_source: str                          # analyzer whose CRITICAL kinds alarm
+    static_kinds: frozenset[str]
+    not_alarm_globals: dict                     # module -> "*" or frozenset(names): code-object constructors
+    dynamic_stage: str                          # the observe run
+    dynamic_sources: frozenset[str]             # sources whose CRITICAL behaviour alarms
+    observe_formats: tuple[str, ...]            # formats the observe run is applied to (all of them, not only
+    #                                             the files the gate would send to dynamic analysis)
+    report_columns: tuple[str, ...]
+
+    def is_code_object(self, module: str | None, name: str | None) -> bool:
+        names = self.not_alarm_globals.get(module or "")
+        return names == "*" or (names is not None and name in names)
+
+
+@dataclass(frozen=True)
 class Policy:
     version: str
     sha256: str                                 # of the file, recorded with every decision
@@ -29,6 +46,7 @@ class Policy:
     required_analyzers: tuple[str, ...]
     require_authority_coverage: str | None
     critical_rejects: dict                      # source name -> "*" or frozenset of kinds
+    detector: DetectorProfile | None = None
 
     def knows(self, source: str) -> bool:
         return source in self.critical_rejects
@@ -36,6 +54,18 @@ class Policy:
     def may_reject(self, source: str, kind: str) -> bool:
         kinds = self.critical_rejects.get(source, frozenset())
         return kinds == "*" or kind in kinds
+
+
+def _detector(d: dict) -> DetectorProfile:
+    s, dyn = d["static_alarm"], d["dynamic_alarm"]
+    skip = {m: "*" if v == "*" else frozenset(v) for m, v in s["not_alarms_globals"].items()}
+    profile = DetectorProfile(
+        static_source=str(s["source"]), static_kinds=frozenset(s["kinds"]), not_alarm_globals=skip,
+        dynamic_stage=str(dyn["stage"]), dynamic_sources=frozenset(dyn["sources"]),
+        observe_formats=tuple(d["observe_formats"]), report_columns=tuple(d["report_columns"]))
+    if not profile.static_kinds or not profile.dynamic_sources or not profile.observe_formats:
+        raise PolicyError("detector profile: static kinds, dynamic sources and observe formats must not be empty")
+    return profile
 
 
 def load_policy(path: Path = DEFAULT_PATH, *, mode: str | None = None,
@@ -59,6 +89,7 @@ def load_policy(path: Path = DEFAULT_PATH, *, mode: str | None = None,
                 name: "*" if s["critical_rejects"] == "*" else frozenset(s["critical_rejects"])
                 for name, s in d["sources"].items()
             },
+            detector=_detector(d["detector"]) if "detector" in d else None,
         )
     except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as e:
         raise PolicyError(f"invalid policy {path}: {type(e).__name__}: {e}") from e

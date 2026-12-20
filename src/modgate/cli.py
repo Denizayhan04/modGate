@@ -239,16 +239,16 @@ def cmd_verify_signature(args) -> int:
 
 
 def cmd_bench(args) -> int:
-    from .bench import SYSTEMS, BenchError, render, run_bench, write_results
+    from .bench import SANDBOX_SYSTEMS, SYSTEMS, BenchError, render, run_bench, write_results
     backend = None
     if args.sandbox:
         from .sandbox.gvisor import GVisorBackend
         backend = GVisorBackend()
     systems = tuple(args.systems.split(",")) if args.systems else tuple(
-        s for s in SYSTEMS if backend is not None or s != "modgate:full")
+        s for s in SYSTEMS if backend is not None or s not in SANDBOX_SYSTEMS)
     try:
         report = run_bench(Path(args.dataset), systems=systems, backend=backend, limit=args.limit, final=args.final,
-                           sandbox_timeout=args.timeout,
+                           sandbox_timeout=args.timeout, memory_mb=args.memory_mb,
                            tmp_root=Path(args.tmp_dir) if args.tmp_dir else (
                                Path("modgate-store") / "bench" if backend is not None else None))
     except BenchError as e:
@@ -366,9 +366,13 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("bench", help="benchmark ModGate and the four scanners (vanilla) on a labelled dataset")
     s.add_argument("--dataset", required=True, help="directory with MANIFEST.tsv (e.g. data/dev)")
     s.add_argument("--out", help="result directory (default bench-results/<dataset>-<time>)")
-    s.add_argument("--systems", help="comma list: modgate:static_only,modgate:full,picklescan,modelscan,fickling,"
-                                     "modelaudit (default: all; modgate:full only with --sandbox)")
-    s.add_argument("--sandbox", action="store_true", help="also run the gVisor convert stage (modgate:full)")
+    s.add_argument("--systems", help="comma list: modgate:gate-static,modgate:gate,modgate:detector,"
+                                     "modgate:detector-static,modgate:detector-dynamic,picklescan,modelscan,fickling,"
+                                     "modelaudit (default: all; the gVisor ones only with --sandbox)")
+    s.add_argument("--sandbox", action="store_true",
+                   help="also run the gVisor stages: convert (modgate:gate) and observe (modgate:detector*)")
+    s.add_argument("--memory-mb", type=int, default=2048,
+                   help="sandbox memory limit per file in MiB (default 2048, at most 12288)")
     s.add_argument("--timeout", type=int, default=120, help="per-file sandbox timeout in seconds")
     s.add_argument("--limit", type=int, help="only the first N manifest rows")
     s.add_argument("--tmp-dir", help="where the throwaway stores go (default with --sandbox: ./modgate-store/bench, "

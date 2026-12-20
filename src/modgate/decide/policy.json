@@ -1,23 +1,78 @@
 {
-  "version": "1",
-  "frozen": true,
+  "version": "2-dev",
+  "frozen": false,
   "mode": "full",
   "static_only_needs_dynamic": "REJECT",
   "dynamic_stage": "sandbox",
   "dynamic_suspicious": "REJECT",
   "use_observe": false,
   "observe_stage": "observe",
-  "required_analyzers": ["picklescan", "modelscan", "fickling", "modelaudit", "opcode"],
+  "required_analyzers": [
+    "picklescan",
+    "modelscan",
+    "fickling",
+    "modelaudit",
+    "opcode"
+  ],
   "require_authority_coverage": "opcode",
   "sources": {
-    "opcode":         {"critical_rejects": ["dangerous_import"]},
-    "sandbox":        {"critical_rejects": "*"},
-    "picklescan":     {"critical_rejects": []},
-    "modelscan":      {"critical_rejects": []},
-    "fickling":       {"critical_rejects": []},
-    "modelaudit":     {"critical_rejects": []},
-    "modgate.static": {"critical_rejects": []},
-    "modgate.intake": {"critical_rejects": []}
+    "opcode": {
+      "critical_rejects": [
+        "dangerous_import"
+      ]
+    },
+    "sandbox": {
+      "critical_rejects": "*"
+    },
+    "picklescan": {
+      "critical_rejects": []
+    },
+    "modelscan": {
+      "critical_rejects": []
+    },
+    "fickling": {
+      "critical_rejects": []
+    },
+    "modelaudit": {
+      "critical_rejects": []
+    },
+    "modgate.static": {
+      "critical_rejects": []
+    },
+    "modgate.intake": {
+      "critical_rejects": []
+    }
+  },
+  "detector": {
+    "description": "Alarm-only profile for measuring detection on its own (v2). An alarm is an opcode dangerous_import that is not a code-object constructor, or CRITICAL behaviour of the observe run. Everything else is reported in separate columns and never alarms.",
+    "static_alarm": {
+      "source": "opcode",
+      "kinds": [
+        "dangerous_import"
+      ],
+      "not_alarms_globals": {
+        "cloudpickle.cloudpickle": "*",
+        "dill._dill": "*",
+        "dill": "*"
+      }
+    },
+    "dynamic_alarm": {
+      "stage": "observe",
+      "sources": [
+        "sandbox"
+      ]
+    },
+    "observe_formats": [
+      "pickle",
+      "pytorch_zip"
+    ],
+    "report_columns": [
+      "external_critical",
+      "error",
+      "coverage_missing",
+      "load_failed",
+      "code_object"
+    ]
   },
   "verdicts": {
     "REJECT": "The intake is refused. Any ERROR from any source leads here.",

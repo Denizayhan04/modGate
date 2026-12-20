@@ -111,7 +111,7 @@ def latest_dev_bench() -> tuple[Path, dict] | None:
             meta = json.loads(p.read_text())["meta"]
         except (OSError, ValueError, KeyError):
             continue
-        if meta.get("dataset") == "data/dev" and "modgate:full" in meta.get("systems", []):
+        if meta.get("dataset") == "data/dev" and {"modgate:gate", "modgate:full"} & set(meta.get("systems", [])):
             if best is None or meta["created"] > best[1]["created"]:
                 best = (p, meta)
     return best

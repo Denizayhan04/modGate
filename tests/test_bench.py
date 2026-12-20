@@ -11,7 +11,7 @@ from test_sandbox_stage import CONVERTED, WRAPPER, result
 from modgate import cli
 from modgate.bench import BenchError, check_dataset_allowed, render, run_bench, write_results
 from modgate.bench.metrics import Observation, percentile, summarize, table, timing, vanilla_observation
-from modgate.sandbox.base import FakeBackend
+from modgate.sandbox.base import FakeBackend, SandboxError
 from modgate.static.external import RawOutcome
 from modgate.util import sha256_file
 
@@ -104,11 +104,11 @@ def fake_vanilla():
 
 def test_run_bench_static_only_and_vanilla(tmp_path):
     d = make_dataset(tmp_path)
-    rep = run_bench(d, systems=("modgate:static_only", "picklescan", "modelaudit"), analyzers=analyzers(),
+    rep = run_bench(d, systems=("modgate:gate-static", "picklescan", "modelaudit"), analyzers=analyzers(),
                     vanilla=fake_vanilla(), log=lambda *_: None)
     s = rep["tables"]["label"]["systems"]
-    assert rep["meta"]["files"] == 3 and set(s) == {"modgate:static_only", "picklescan", "modelaudit"}
-    mg = s["modgate:static_only"]
+    assert rep["meta"]["files"] == 3 and set(s) == {"modgate:gate-static", "picklescan", "modelaudit"}
+    mg = s["modgate:gate-static"]
     assert mg["malicious"] == 1 and mg["TP"] == 1 and mg["tp_detected"] == 1      # opcode finds the canary
     assert mg["TN"] >= 1 and mg["time_ms"]["max"] is not None
     assert rep["meta"]["vanilla"]["picklescan"]["normalize"] is False
@@ -121,11 +121,11 @@ def test_run_bench_full_uses_the_sandbox_backend(tmp_path):
     ok = result(CONVERTED)
     ok.wrapper.update(WRAPPER)
     backend = FakeBackend(default=ok)
-    rep = run_bench(d, systems=("modgate:static_only", "modgate:full"), analyzers=analyzers(), backend=backend,
+    rep = run_bench(d, systems=("modgate:gate-static", "modgate:gate"), analyzers=analyzers(), backend=backend,
                     vanilla=fake_vanilla(), log=lambda *_: None)
-    assert "modgate:full" in rep["tables"]["label"]["systems"] and rep["meta"]["sandbox"]
-    with pytest.raises(BenchError, match="needs the sandbox"):
-        run_bench(d, systems=("modgate:full",), analyzers=analyzers(), vanilla=fake_vanilla())
+    assert "modgate:gate" in rep["tables"]["label"]["systems"] and rep["meta"]["sandbox"]
+    with pytest.raises(BenchError, match="need the sandbox"):
+        run_bench(d, systems=("modgate:gate",), analyzers=analyzers(), vanilla=fake_vanilla())
 
 
 def test_wrong_hash_stops_the_run(tmp_path):
@@ -138,12 +138,12 @@ def test_wrong_hash_stops_the_run(tmp_path):
 
 def test_results_and_markdown_are_written(tmp_path):
     d = make_dataset(tmp_path)
-    rep = run_bench(d, systems=("modgate:static_only", "fickling"), analyzers=analyzers(), vanilla=fake_vanilla(),
+    rep = run_bench(d, systems=("modgate:gate-static", "fickling"), analyzers=analyzers(), vanilla=fake_vanilla(),
                     log=lambda *_: None)
     js, md = write_results(rep, tmp_path / "out")
     assert json.loads(js.read_text())["meta"]["files"] == 3
     text = md.read_text()
-    assert "| Tool |" in text and "modgate:static_only" in text and "fickling" in text and "frozen" in text
+    assert "| Tool |" in text and "modgate:gate-static" in text and "fickling" in text and "frozen" in text
     assert text == render(rep)
 
 
@@ -177,7 +177,7 @@ def test_a_failing_sandbox_is_flagged_in_the_report(tmp_path):
             raise SandboxError("job path is outside the allowed roots")
 
     d = make_dataset(tmp_path)
-    rep = run_bench(d, systems=("modgate:full",), analyzers=analyzers(), backend=Down(), vanilla=fake_vanilla(),
+    rep = run_bench(d, systems=("modgate:gate",), analyzers=analyzers(), backend=Down(), vanilla=fake_vanilla(),
                     tmp_root=tmp_path / "t", log=lambda *_: None)
     assert rep["sandbox_failed_files"] == 2            # the two non-safe files; the safetensors never reaches it
     assert "WARNING: the sandbox failed" in render(rep)
@@ -214,12 +214,12 @@ def test_bench_sets_executable_code_benign_files_aside_without_changing_the_main
     p.write_bytes(CLOUD)
     with open(d / "MANIFEST.tsv", "a") as f:
         f.write(f"{sha256_file(p)}\tbenign\tsyn\t{p}\t\t\n")
-    rep = run_bench(d, systems=("modgate:static_only", "picklescan"), analyzers=analyzers(), vanilla=fake_vanilla(),
+    rep = run_bench(d, systems=("modgate:gate-static", "picklescan"), analyzers=analyzers(), vanilla=fake_vanilla(),
                     log=lambda *_: None)
     flagged = [f["path"] for f in rep["files"] if f["executable_code"]]
     assert flagged == [str(p)] and rep["executable_code_benign"] == 1
-    main, aside = rep["tables"]["label"]["systems"]["modgate:static_only"], \
-        rep["tables"]["set_aside"]["systems"]["modgate:static_only"]
+    main, aside = rep["tables"]["label"]["systems"]["modgate:gate-static"], \
+        rep["tables"]["set_aside"]["systems"]["modgate:gate-static"]
     assert main["benign"] == aside["benign"] + 1 and main["FP"] == aside["FP"] + 1      # the snapshot was an FP
     assert main["TP"] == aside["TP"]                                                     # malicious rows untouched
     assert "set aside" in render(rep)
@@ -232,3 +232,80 @@ def test_dev_manifest_marks_exactly_the_executable_code_files():
         rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
     tagged = [r for r in rows if (r.get("notes") or "").startswith("executable_code:")]
     assert len(tagged) == 12 and all(r["label"] == "benign" and not r["label_dispute"] for r in tagged)
+
+
+# --- detector rows (v2 profile) ----------------------------------------------------------------------------------
+
+def _line(phase, name, args, ret=None):
+    tail = f" = {ret}" if ret is not None else ""
+    return f"I1216 23:19:50.1  1 strace.go:571] [   1:   1] python3.12 {phase} {name}({args}){tail}\n"
+
+
+
+def _traces():
+    from test_sandbox_stage import CLEAN_TRACE
+    exec_trace = CLEAN_TRACE + _line("E", "execve", "0x7f /usr/bin/id, 0x7f, 0x7f") + _line(
+        "X", "execve", "0x7f /usr/bin/id, 0x7f, 0x7f", 0)
+    return CLEAN_TRACE, exec_trace
+
+
+def detector_backend(observe_alarm_for=()):
+    clean, bad = _traces()
+    loaded = {"status": "loaded", "loader": "torch.load", "result_type": "dict", "duration_ms": 3}
+    results = {}
+    for name in ("evil.pkl", "ok.pkl"):
+        r = result(loaded, bad if name in observe_alarm_for else clean)
+        results[name] = r
+    return FakeBackend(results=results)
+
+
+DET = ("modgate:detector", "modgate:detector-static", "modgate:detector-dynamic")
+
+
+def test_detector_rows_alarm_on_opcode_and_on_observe_behaviour_independently(tmp_path):
+    d = make_dataset(tmp_path)
+    backend = detector_backend()
+    rep = run_bench(d, systems=DET, analyzers=analyzers(), backend=backend, vanilla=fake_vanilla(),
+                    log=lambda *_: None)
+    s = rep["tables"]["label"]["systems"]
+    assert set(s) == set(DET)
+    assert s["modgate:detector-static"]["TP"] == 1 and s["modgate:detector-static"]["FP"] == 0
+    assert s["modgate:detector-dynamic"]["TP"] == 0 and s["modgate:detector-dynamic"]["FN"] == 1   # observe saw nothing
+    assert s["modgate:detector"]["TP"] == 1 and s["modgate:detector"]["tp_fail_closed"] == 0
+    # observe ran on EVERY pickle based file (both .pkl), none on the safetensors file
+    assert sorted(j.file.name for j in backend.jobs) == ["evil.pkl", "ok.pkl"]
+    assert {j.mode for j in backend.jobs} == {"observe"}
+
+
+def test_detector_dynamic_alarm_comes_from_observe_critical_behaviour(tmp_path):
+    d = make_dataset(tmp_path)
+    rep = run_bench(d, systems=DET, analyzers=analyzers(), backend=detector_backend({"ok.pkl"}),
+                    vanilla=fake_vanilla(), log=lambda *_: None)
+    s = rep["tables"]["label"]["systems"]
+    assert s["modgate:detector-dynamic"]["FP"] == 1 and s["modgate:detector"]["FP"] == 1
+    assert s["modgate:detector-static"]["FP"] == 0
+
+
+def test_detector_never_fail_closed_and_reports_not_alarm_columns(tmp_path):
+    d = make_dataset(tmp_path)
+    down = FakeBackend(default=SandboxError("down"))
+    rep = run_bench(d, systems=DET, analyzers=analyzers(), backend=down, vanilla=fake_vanilla(),
+                    log=lambda *_: None)
+    s = rep["tables"]["label"]["systems"]["modgate:detector"]
+    assert s["tp_fail_closed"] == 0 and s["fp_fail_closed"] == 0 and s["FP"] == 0
+    assert s["TP"] == 1                                                              # static still alarms
+    assert s["coverage"] < 1                                                     # the failed observe run is visible
+    cols = rep["detector_columns"]
+    assert cols["error"]["malicious"] == 1 and cols["error"]["benign"] == 1       # sandbox_failed is an ERROR column
+    assert cols["coverage_missing"]["malicious"] == 1
+    text = render(rep)
+    assert "findings that are not alarms" in text and "no fail-closed refusal" in text
+
+
+def test_detector_systems_need_the_sandbox_only_for_the_dynamic_ones(tmp_path):
+    d = make_dataset(tmp_path)
+    with pytest.raises(BenchError, match="need the sandbox"):
+        run_bench(d, systems=("modgate:detector",), analyzers=analyzers(), vanilla=fake_vanilla())
+    rep = run_bench(d, systems=("modgate:detector-static",), analyzers=analyzers(), vanilla=fake_vanilla(),
+                    log=lambda *_: None)
+    assert rep["tables"]["label"]["systems"]["modgate:detector-static"]["TP"] == 1

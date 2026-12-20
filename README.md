@@ -416,12 +416,14 @@ herhangi bir nedenle başarısız olursa release dizini silinir, intake `SIGNING
 
 ```bash
 modgate bench --dataset data/dev --sandbox              # ModGate (static_only + full) ve dört tarayıcı (vanilla)
-modgate bench --dataset data/dev --systems modgate:static_only,picklescan --limit 10
+modgate bench --dataset data/dev --systems modgate:gate-static,picklescan --limit 10
 ```
 
 Veri seti dizininde `MANIFEST.tsv` bulunur (`sha256 label source path notes label_dispute`; `excluded:` notlu satırlar
 atlanır). Her dosya geçici bir depoda çalışır, hash'i manifestle doğrulanır, hiçbir model yüklenmez. Sistemler:
-`modgate:static_only`, `modgate:full` (`--sandbox` ile gVisor convert koşusu dahil) ve `picklescan`, `modelscan`,
+`modgate:gate-static`, `modgate:gate` (`--sandbox` ile gVisor convert koşusu dahil), v2 `detector` satırları
+(`modgate:detector`, `-static`, `-dynamic`; alarm = opcode `dangerous_import` veya observe CRITICAL davranış, hatalar ve
+eksik kapsam alarm değil, ayrı sütun; observe tüm pickle tabanlı dosyalarda; `--memory-mb` ile sandbox belleği) ve `picklescan`, `modelscan`,
 `fickling`, `modelaudit` **vanilla**: aracın kendi komut satırı, orijinal dosya adı (`--no-normalize`), çıkış kodu
 1 = bulgu = pozitif; 0 = temiz; diğer her şey (hata, zaman aşımı, taranmadı) sonuç yok sayılır (pozitif değil, kapsama
 dışı). ModGate için pozitif = ACCEPT/CONVERT_ONLY dışı her karar.

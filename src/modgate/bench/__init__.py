@@ -1,12 +1,20 @@
-"""Benchmark mode: ModGate (static_only, full) next to the four scanners run vanilla, on a labelled dataset.
+"""Benchmark mode: ModGate (gate and detector profiles) next to the four scanners run vanilla, on a labelled dataset.
 
 ``modgate bench --dataset <dir>`` reads ``<dir>/MANIFEST.tsv`` (columns sha256, label, source, path, notes,
 label_dispute), puts each file into a throwaway store, and measures:
 
-* ``modgate:static_only`` and ``modgate:full``: the whole static stage (five analyzers, names normalized) and, for
-  ``full``, the gVisor convert run (``--sandbox``). Positive = not released (anything but ACCEPT / CONVERT_ONLY).
+* ``modgate:gate-static`` and ``modgate:gate`` (the v1 profile; ``gate-static`` is its static_only ablation): the
+  whole static stage (five analyzers, names normalized) and, for
+  ``gate``, the gVisor convert run (``--sandbox``). Positive = not released (anything but ACCEPT / CONVERT_ONLY).
   A malicious file counts as *detected* only when a source with reject authority found it; a refusal caused by an
   error, missing coverage or the static_only substitution is a *fail-closed* reject.
+* ``modgate:detector``, ``modgate:detector-static``, ``modgate:detector-dynamic`` (the v2 "detector" profile of
+  policy.json): positive = alarm = a resolved opcode dangerous_import that is not a code-object constructor
+  (static) and/or CRITICAL behaviour in the gVisor *observe* run (dynamic). The observe run is applied to **every**
+  file of the profile's ``observe_formats`` (pickle based), not only to those the gate sends to dynamic analysis.
+  Nothing else alarms; external-scanner CRITICAL, ERROR, missing coverage, load_failed and code objects are counted in
+  separate columns. There is no fail-closed refusal here: ``TP fail-closed`` is always 0. Time = the whole static
+  stage (all five analyzers, an upper bound for the opcode-only detector) plus the observe run where it applies.
 * ``picklescan``, ``modelscan``, ``fickling``, ``modelaudit``: the tool's own command line on the original file name
   (``--no-normalize``, no wrapper interpretation). Exit code 1 = finding = positive; 0 = clean; anything else (error,
   timeout, nothing scanned) = no result, counted as not positive and not covered.
@@ -27,11 +35,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from ..audit import AuditLog
-from ..decide import evaluate, load_policy
+from ..decide import evaluate, evaluate_detector, load_policy
 from ..decide.policy import DEFAULT_PATH as POLICY_PATH
 from ..intake import intake
 from ..registry import Registry
-from ..sandbox.base import SandboxBackend
+from ..sandbox.base import DEFAULT_MEMORY_MB, SandboxBackend
 from ..sandbox.stage import run_stage
 from ..signals import load_with_stage
 from ..static.runner import default_analyzers, scan
@@ -43,7 +51,12 @@ __all__ = ["BenchError", "run_bench", "check_dataset_allowed", "write_results", 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 VANILLA = ("picklescan", "modelscan", "fickling", "modelaudit")
-SYSTEMS = ("modgate:static_only", "modgate:full") + VANILLA
+GATE, GATE_STATIC = "modgate:gate", "modgate:gate-static"
+DETECTOR, DETECTOR_STATIC, DETECTOR_DYNAMIC = "modgate:detector", "modgate:detector-static", "modgate:detector-dynamic"
+DETECTORS = (DETECTOR, DETECTOR_STATIC, DETECTOR_DYNAMIC)
+SYSTEMS = (GATE_STATIC, GATE) + DETECTORS + VANILLA
+SANDBOX_SYSTEMS = (GATE, DETECTOR, DETECTOR_DYNAMIC)        # these need gVisor
+DETECTOR_COLUMNS = ("external_critical", "error", "coverage_missing", "load_failed", "code_object")
 FINAL_SETS = ("heldout", "interim")           # data/<name>: run once, after the freeze
 DYNAMIC_STAGES = {"sandbox", "observe"}
 CODE_OBJECT_MODULE = "cloudpickle.cloudpickle"   # builds functions from bytecode embedded in the pickle
@@ -101,18 +114,20 @@ class FileResult:
     format: str
     systems: dict[str, dict]
     executable_code: bool = False
+    detector_columns: dict | None = None          # which not-alarm columns the detector saw on this file
 
 
 def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: SandboxBackend | None = None,
               analyzers=None, vanilla: dict | None = None, limit: int | None = None, final: bool = False,
-              sandbox_timeout: int = 120, tmp_root: Path | None = None, log=print) -> dict:
+              sandbox_timeout: int = 120, memory_mb: int = DEFAULT_MEMORY_MB, tmp_root: Path | None = None,
+              log=print) -> dict:
     check_dataset_allowed(dataset, final)
     unknown = [s for s in systems if s not in SYSTEMS]
     if unknown:
         raise BenchError(f"unknown system(s): {', '.join(unknown)}; choose from {', '.join(SYSTEMS)}")
-    use_full = "modgate:full" in systems
-    if use_full and backend is None:
-        raise BenchError("modgate:full needs the sandbox (pass --sandbox); drop it from --systems to skip")
+    needs = [s for s in systems if s in SANDBOX_SYSTEMS]
+    if needs and backend is None:
+        raise BenchError(f"{', '.join(needs)} need the sandbox (pass --sandbox); drop them from --systems to skip")
     mf, rows = load_manifest(dataset)
     if limit:
         rows = rows[:limit]
@@ -134,7 +149,7 @@ def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: San
             reg, audit = Registry(store.db), AuditLog(store.audit)
             try:
                 results.append(_one(store, reg, audit, path, row, systems, analyzers, vanilla, backend,
-                                    pol_static, pol_full, sandbox_timeout))
+                                    pol_static, pol_full, sandbox_timeout, memory_mb))
             finally:
                 reg.close()
                 _rmtree(store.root)
@@ -144,7 +159,8 @@ def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: San
                 + f"  {Path(row['path']).name}")
     finally:
         _rmtree(root)
-    return _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, pol_full, limit)
+    return _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, pol_full, limit, memory_mb,
+                   sandbox_timeout)
 
 
 def _vanilla_classes() -> dict:
@@ -163,7 +179,8 @@ def _resolve(dataset: Path, rel: str) -> Path:
     return REPO_ROOT / rel
 
 
-def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol_static, pol_full, sb_timeout):
+def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol_static, pol_full, sb_timeout,
+         memory_mb=DEFAULT_MEMORY_MB):
     iid = intake(store, reg, audit, path).id
     f = reg.files(iid)[0]
     out: dict[str, dict] = {}
@@ -172,22 +189,45 @@ def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol
     static_ms = int((time.monotonic() - t0) * 1000)
     staged = load_with_stage(reg, iid)
     static_staged = [(st, s) for st, s in staged if st not in DYNAMIC_STAGES]
-    if "modgate:static_only" in systems:
+    if "modgate:gate-static" in systems:
         d = evaluate(reg.files(iid), static_staged, [], pol_static)
-        out["modgate:static_only"] = _obs(modgate_observation(d, static_ms), d.reasons + d.files[0].reasons)
-    if "modgate:full" in systems:
+        out["modgate:gate-static"] = _obs(modgate_observation(d, static_ms), d.reasons + d.files[0].reasons)
+    if GATE in systems:
         t1 = time.monotonic()
-        run_stage(store, reg, audit, iid, backend, mode="convert", timeout_s=sb_timeout)
+        run_stage(store, reg, audit, iid, backend, mode="convert", timeout_s=sb_timeout, memory_mb=memory_mb)
         total_ms = static_ms + int((time.monotonic() - t1) * 1000)
         d = evaluate(reg.files(iid), load_with_stage(reg, iid), [], pol_full)
-        out["modgate:full"] = _obs(modgate_observation(d, total_ms), d.reasons + d.files[0].reasons)
+        out["modgate:gate"] = _obs(modgate_observation(d, total_ms), d.reasons + d.files[0].reasons)
+    columns = None
+    if any(s in systems for s in DETECTORS):
+        columns = _detector(store, reg, audit, iid, systems, backend, pol_full, static_ms, sb_timeout, memory_mb, out)
     quarantined = store.files_dir(iid) / f["path"]
     for name in VANILLA:
         if name in systems:
             raw = vanilla[name].raw_run(quarantined)
             out[name] = _obs(vanilla_observation(raw, raw.duration_ms), [])
     return FileResult(row["path"], row["label"], corrected_label(row), f["format"], out,
-                      carries_executable_code(static_staged))
+                      carries_executable_code(static_staged), columns)
+
+
+def _detector(store, reg, audit, iid, systems, backend, policy, static_ms, sb_timeout, memory_mb, out) -> dict:
+    """The three detector rows. The observe run covers every file of the profile's ``observe_formats``."""
+    prof = policy.detector
+    observe_ms = 0
+    if DETECTOR in systems or DETECTOR_DYNAMIC in systems:
+        t = time.monotonic()
+        run_stage(store, reg, audit, iid, backend, mode="observe", timeout_s=sb_timeout, memory_mb=memory_mb,
+                  only_formats=set(prof.observe_formats))
+        observe_ms = int((time.monotonic() - t) * 1000)
+    result = evaluate_detector(reg.files(iid), load_with_stage(reg, iid), policy)
+    why = [r for f in result.files for r in f.reasons]
+    for name, part, alarm, ms in ((DETECTOR_STATIC, "static", result.static_alarm, static_ms),
+                                  (DETECTOR_DYNAMIC, "dynamic", result.dynamic_alarm, observe_ms),
+                                  (DETECTOR, "both", result.alarm, static_ms + observe_ms)):
+        if name in systems:
+            out[name] = _obs(Observation(positive=alarm, detected=alarm, covered=result.covered(part), ms=ms,
+                                         outcome="ALARM" if alarm else "no alarm"), why if alarm else [])
+    return {c: result.column(c) for c in prof.report_columns}
 
 
 def carries_executable_code(staged) -> bool:
@@ -209,7 +249,8 @@ def _obs(o: Observation, reasons: list[str]) -> dict:
     return d
 
 
-def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, policy, limit) -> dict:
+def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, policy, limit,
+            memory_mb=DEFAULT_MEMORY_MB, sandbox_timeout=120) -> dict:
     tables = {}
     kept = [r for r in results if not (r.label == "benign" and r.executable_code)]
     for key, title, subset in (
@@ -220,6 +261,10 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
         tables[key] = {"title": title, "systems": {
             s: summarize([(getattr(r, label), Observation(**{k: v for k, v in r.systems[s].items() if k != "reasons"}))
                           for r in subset]) for s in systems}}
+    detector = {}
+    if any(s in systems for s in DETECTORS):
+        detector = {c: {lab: sum(1 for r in results if r.label == lab and (r.detector_columns or {}).get(c))
+                        for lab in ("malicious", "benign")} for c in DETECTOR_COLUMNS}
     return {
         "meta": {
             "created": utcnow_iso(), "dataset": str(dataset), "manifest_sha256": sha256_file(mf), "files": len(results),
@@ -228,7 +273,10 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
                 POLICY_PATH.read_text(encoding="utf-8")).get("frozen")},
             "systems": list(systems),
             "modgate_analyzers": {a.name: a.version() for a in analyzers},
-            "modgate_settings": {"normalize": True, "static_only_needs_dynamic": policy.static_only_needs_dynamic},
+            "modgate_settings": {"normalize": True, "static_only_needs_dynamic": policy.static_only_needs_dynamic,
+                                 "sandbox_memory_mb": memory_mb, "sandbox_timeout_s": sandbox_timeout,
+                                 "detector_observe_formats": list(policy.detector.observe_formats)
+                                 if policy.detector else None},
             "vanilla": {n: {"version": vanilla[n].version(), "timeout_s": vanilla[n].timeout, "normalize": False,
                             "positive_exit_code": 1,
                             "command": vanilla[n].build_command(Path("<file>"), Path("<report>"))}
@@ -237,9 +285,10 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
         },
         "tables": tables,
         "executable_code_benign": len(results) - len(kept),
+        "detector_columns": detector,
         "files": [asdict(r) for r in results],
         "sandbox_failed_files": sum(
-            any("sandbox_failed" in x for x in r.systems.get("modgate:full", {}).get("reasons", ()))
+            any("sandbox_failed" in x for x in r.systems.get(GATE, {}).get("reasons", ()))
             for r in results),
     }
 
@@ -253,9 +302,13 @@ def render(report: dict) -> str:
            "Positive = malicious. ModGate: blocked = anything but ACCEPT/CONVERT_ONLY; vanilla tools: exit code 1.",
            "TP detected = found by the tool; TP fail-closed = refused by an error, missing coverage or mode.", ""]
     if report.get("sandbox_failed_files"):
-        out += [f"**WARNING: the sandbox failed on {report['sandbox_failed_files']} file(s); the modgate:full column "
+        out += [f"**WARNING: the sandbox failed on {report['sandbox_failed_files']} file(s); the modgate:gate column "
                 "is not a valid full-pipeline result** (is the job directory under allowed_roots in "
                 "/etc/modgate/sandbox.conf? see --tmp-dir).", ""]
+    if report.get("detector_columns"):
+        out += ["Detector rows: positive = alarm (resolved opcode dangerous_import that is no code-object "
+                "constructor, or CRITICAL behaviour in the observe run). There is no fail-closed refusal: an error, "
+                "missing coverage or a failed load is a *no alarm* that shows up in the columns below.", ""]
     for key in ("label", "corrected_label", "set_aside"):
         t = report["tables"][key]
         if key != "label" and t["systems"] == report["tables"]["label"]["systems"]:
@@ -263,6 +316,11 @@ def render(report: dict) -> str:
         if key == "set_aside":
             t = {**t, "title": f"{t['title']} ({report['executable_code_benign']} files; the others unchanged)"}
         out += [f"## {t['title']}", "", table(t["systems"]), ""]
+    if report.get("detector_columns"):
+        out += ["## detector: findings that are not alarms (files per column)", "",
+                "| column | malicious files | benign files |", "|---|---:|---:|"]
+        out += [f"| {c} | {v['malicious']} | {v['benign']} |" for c, v in report["detector_columns"].items()]
+        out += [""]
     out += ["## tool versions and settings", "", "```", json.dumps({k: m[k] for k in (
         "modgate_analyzers", "modgate_settings", "vanilla", "sandbox")}, indent=1), "```", ""]
     return "\n".join(out)
