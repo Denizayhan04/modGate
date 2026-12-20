@@ -1,6 +1,6 @@
 {
-  "version": "1-dev",
-  "frozen": false,
+  "version": "1",
+  "frozen": true,
   "mode": "full",
   "static_only_needs_dynamic": "REJECT",
   "dynamic_stage": "sandbox",
