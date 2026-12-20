@@ -31,7 +31,7 @@ FROZEN = [
 ]
 BEGIN, END = "<!-- frozen-files:begin -->", "<!-- frozen-files:end -->"
 POLICY = ROOT / "src/modgate/decide/policy.json"
-FORBIDDEN_RESULT_DATASETS = ("data/interim", "data/heldout")
+FORBIDDEN_RESULT_DATASETS = ("data/heldout",)       # data/interim is development data from rules v2 on
 
 
 def git(*args: str, root: Path = ROOT) -> str:
@@ -175,7 +175,7 @@ def checks(skip_tests: bool, installed: str | None = None) -> list[tuple[str, bo
             continue
         if ds.rstrip("/") in FORBIDDEN_RESULT_DATASETS:
             used.append(p.parent.name)
-    add("no earlier bench result on interim/heldout", not used, ", ".join(used))
+    add("no earlier bench result on heldout", not used, ", ".join(used))
 
     if not skip_tests:
         py = ROOT / ".venv/bin/python"

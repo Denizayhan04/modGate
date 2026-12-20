@@ -208,17 +208,17 @@ def test_other_sudo_caller_is_refused(monkeypatch):
     sr.check_caller({"caller_uid": 1000}, euid=0)
 
 
-# --- configurable memory limit: default 2 GiB, at most 12 GiB ----------------------------------------------------
+# --- configurable memory limit: default 2 GiB, at most 5 GiB ----------------------------------------------------
 
-def test_memory_defaults_to_2_gib_and_is_configurable_up_to_12_gib(tmp_path):
-    assert sr.DEFAULT_MEMORY_MB == 2048 and sr.MAX_MEMORY_MB == 12288
+def test_memory_defaults_to_2_gib_and_is_configurable_up_to_5_gib(tmp_path):
+    assert sr.DEFAULT_MEMORY_MB == 2048 and sr.MAX_MEMORY_MB == 5120
     spec = sr.build_spec("observe", tmp_path, "cid")
     assert spec["linux"]["resources"]["memory"] == {"limit": 2 << 30, "swap": 2 << 30}
-    big = sr.build_spec("observe", tmp_path, "cid", 12288)
-    assert big["linux"]["resources"]["memory"] == {"limit": 12 << 30, "swap": 12 << 30}
+    big = sr.build_spec("observe", tmp_path, "cid", 5120)
+    assert big["linux"]["resources"]["memory"] == {"limit": 5 << 30, "swap": 5 << 30}
 
 
-@pytest.mark.parametrize("mb", [0, 63, 12289, 1 << 20, -5])
+@pytest.mark.parametrize("mb", [0, 63, 5121, 1 << 20, -5])
 def test_memory_outside_the_allowed_range_is_refused(env, mb):
     with pytest.raises(sr.Refused, match="memory"):
         run(env, mode="observe", memory_mb=mb)

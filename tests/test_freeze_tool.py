@@ -26,7 +26,7 @@ def test_check_is_read_only_and_names_every_precondition(monkeypatch):
     mod = load()
     names = [n for n, _, _ in mod.checks(skip_tests=True)]
     for needle in ("working tree clean", "policy is still", "latest dev bench ran on the current rule files",
-                   "hash-pinned", "interim files present", "no earlier bench result on interim/heldout"):
+                   "hash-pinned", "interim files present", "no earlier bench result on heldout"):
         assert any(needle in n for n in names), needle
 
 

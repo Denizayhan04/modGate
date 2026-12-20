@@ -19,7 +19,7 @@ label_dispute), puts each file into a throwaway store, and measures:
   (``--no-normalize``, no wrapper interpretation). Exit code 1 = finding = positive; 0 = clean; anything else (error,
   timeout, nothing scanned) = no result, counted as not positive and not covered.
 
-Final sets (``data/heldout``, ``data/interim``) are refused unless ``--final`` is given **and** policy.json says
+The final set (``data/heldout``) is refused unless ``--final`` is given **and** policy.json says
 ``"frozen": true``. Every result file records versions, settings, policy hash, git commit and dataset hash.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ import shutil
 import subprocess
 import tempfile
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from ..audit import AuditLog
@@ -45,7 +45,15 @@ from ..signals import load_with_stage
 from ..static.runner import default_analyzers, scan
 from ..store import Store
 from ..util import sha256_file, utcnow_iso
-from .metrics import Observation, corrected_label, modgate_observation, summarize, table, vanilla_observation
+from .metrics import (
+    Observation,
+    corrected_label,
+    model_level,
+    modgate_observation,
+    summarize,
+    table,
+    vanilla_observation,
+)
 
 __all__ = ["BenchError", "run_bench", "check_dataset_allowed", "write_results", "render", "SYSTEMS", "VANILLA"]
 
@@ -53,11 +61,17 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 VANILLA = ("picklescan", "modelscan", "fickling", "modelaudit")
 GATE, GATE_STATIC = "modgate:gate", "modgate:gate-static"
 DETECTOR, DETECTOR_STATIC, DETECTOR_DYNAMIC = "modgate:detector", "modgate:detector-static", "modgate:detector-dynamic"
-DETECTORS = (DETECTOR, DETECTOR_STATIC, DETECTOR_DYNAMIC)
+# the same detector with the stdlib/numpy namespace rule switched on (the rows above always have it off, whatever
+# policy.json says, so the two can be compared on one run)
+DETECTOR_NS, DETECTOR_NS_STATIC = "modgate:detector+ns", "modgate:detector+ns-static"
+DETECTORS = (DETECTOR, DETECTOR_STATIC, DETECTOR_DYNAMIC, DETECTOR_NS, DETECTOR_NS_STATIC)
 SYSTEMS = (GATE_STATIC, GATE) + DETECTORS + VANILLA
-SANDBOX_SYSTEMS = (GATE, DETECTOR, DETECTOR_DYNAMIC)        # these need gVisor
-DETECTOR_COLUMNS = ("external_critical", "error", "coverage_missing", "load_failed", "code_object")
-FINAL_SETS = ("heldout", "interim")           # data/<name>: run once, after the freeze
+SANDBOX_SYSTEMS = (GATE, DETECTOR, DETECTOR_DYNAMIC, DETECTOR_NS)      # these need gVisor
+DETECTOR_COLUMNS = ("unlisted_core_import", "resource_limit", "external_critical", "error", "coverage_missing",
+                    "load_failed", "code_object")
+FINAL_SETS = ("heldout",)                     # data/<name>: run once, after the freeze. data/interim was the final set
+#                                               of rules v1 (consumed, results/interim-v1); from v2 on it is
+#                                               development data (CHANGELOG)
 DYNAMIC_STAGES = {"sandbox", "observe"}
 CODE_OBJECT_MODULE = "cloudpickle.cloudpickle"   # builds functions from bytecode embedded in the pickle
 
@@ -67,7 +81,7 @@ class BenchError(Exception):
 
 
 def check_dataset_allowed(dataset: Path, final: bool, policy_path: Path = POLICY_PATH) -> None:
-    """Rule 2 of CLAUDE.md: the held-out set and the interim set are only run after the rules are frozen."""
+    """Rule 2 of CLAUDE.md: the held-out set is only run after the rules are frozen."""
     parts = Path(dataset).resolve().parts
     is_final = any(n in parts[i + 1:i + 2] for i, p in enumerate(parts) if p == "data" for n in FINAL_SETS)
     if not is_final:
@@ -115,6 +129,7 @@ class FileResult:
     systems: dict[str, dict]
     executable_code: bool = False
     detector_columns: dict | None = None          # which not-alarm columns the detector saw on this file
+    model: str = ""                               # manifest "model" column (optional); default: the file itself
 
 
 def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: SandboxBackend | None = None,
@@ -207,25 +222,32 @@ def _one(store, reg, audit, path, row, systems, analyzers, vanilla, backend, pol
             raw = vanilla[name].raw_run(quarantined)
             out[name] = _obs(vanilla_observation(raw, raw.duration_ms), [])
     return FileResult(row["path"], row["label"], corrected_label(row), f["format"], out,
-                      carries_executable_code(static_staged), columns)
+                      carries_executable_code(static_staged), columns, (row.get("model") or "").strip() or row["path"])
 
 
 def _detector(store, reg, audit, iid, systems, backend, policy, static_ms, sb_timeout, memory_mb, out) -> dict:
     """The three detector rows. The observe run covers every file of the profile's ``observe_formats``."""
     prof = policy.detector
     observe_ms = 0
-    if DETECTOR in systems or DETECTOR_DYNAMIC in systems:
+    if DETECTOR in systems or DETECTOR_DYNAMIC in systems or DETECTOR_NS in systems:
         t = time.monotonic()
         run_stage(store, reg, audit, iid, backend, mode="observe", timeout_s=sb_timeout, memory_mb=memory_mb,
                   only_formats=set(prof.observe_formats))
         observe_ms = int((time.monotonic() - t) * 1000)
-    result = evaluate_detector(reg.files(iid), load_with_stage(reg, iid), policy)
-    why = [r for f in result.files for r in f.reasons]
-    for name, part, alarm, ms in ((DETECTOR_STATIC, "static", result.static_alarm, static_ms),
-                                  (DETECTOR_DYNAMIC, "dynamic", result.dynamic_alarm, observe_ms),
-                                  (DETECTOR, "both", result.alarm, static_ms + observe_ms)):
+    staged = load_with_stage(reg, iid)
+    off = replace(policy, detector=prof.with_namespace_rule(False))
+    on = replace(policy, detector=prof.with_namespace_rule(True))
+    result = evaluate_detector(reg.files(iid), staged, off)
+    result_ns = evaluate_detector(reg.files(iid), staged, on)
+    for name, res, part, alarm, ms in (
+            (DETECTOR_STATIC, result, "static", result.static_alarm, static_ms),
+            (DETECTOR_DYNAMIC, result, "dynamic", result.dynamic_alarm, observe_ms),
+            (DETECTOR, result, "both", result.alarm, static_ms + observe_ms),
+            (DETECTOR_NS_STATIC, result_ns, "static", result_ns.static_alarm, static_ms),
+            (DETECTOR_NS, result_ns, "both", result_ns.alarm, static_ms + observe_ms)):
         if name in systems:
-            out[name] = _obs(Observation(positive=alarm, detected=alarm, covered=result.covered(part), ms=ms,
+            why = [r for f in res.files for r in f.reasons]
+            out[name] = _obs(Observation(positive=alarm, detected=alarm, covered=res.covered(part), ms=ms,
                                          outcome="ALARM" if alarm else "no alarm"), why if alarm else [])
     return {c: result.column(c) for c in prof.report_columns}
 
@@ -238,7 +260,8 @@ def carries_executable_code(staged) -> bool:
     Such a file is not malicious (cloudpickled training snapshots and fastai learners are common) but it ships
     arbitrary bytecode that no static check can vouch for, so ModGate blocks it. The benchmark reports it apart so
     the false-positive count of "benign" files is not mixed with files that legitimately cannot be released."""
-    crit = [s for st, s in staged if s.severity.value == "CRITICAL" and s.source.startswith("opcode@")]
+    crit = [s for st, s in staged if s.severity.value == "CRITICAL" and s.source.startswith("opcode@")
+            and s.kind == "dangerous_import"]
     return bool(crit) and all(s.evidence.get("module") == CODE_OBJECT_MODULE for s in crit)
 
 
@@ -261,6 +284,14 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
         tables[key] = {"title": title, "systems": {
             s: summarize([(getattr(r, label), Observation(**{k: v for k, v in r.systems[s].items() if k != "reasons"}))
                           for r in subset]) for s in systems}}
+    models = {"count": len({r.model for r in results}), "multi_file_models": sum(
+        1 for n in {r.model for r in results} if sum(1 for r in results if r.model == n) > 1)}
+    for key, title, attr in (("label", "original labels", "label"),
+                             ("corrected_label", "disputed labels corrected", "corrected_label")):
+        # a model is malicious if any of its files is (original or corrected label); one bad file makes it positive
+        tables[f"model_{key}"] = {"title": f"model level, {title}", "systems": {
+            s: summarize(model_level([(r.model, getattr(r, attr), Observation(
+                **{k: v for k, v in r.systems[s].items() if k != "reasons"})) for r in results])) for s in systems}}
     detector = {}
     if any(s in systems for s in DETECTORS):
         detector = {c: {lab: sum(1 for r in results if r.label == lab and (r.detector_columns or {}).get(c))
@@ -284,6 +315,7 @@ def _report(dataset, mf, rows, results, systems, analyzers, vanilla, backend, po
             "sandbox": backend.describe() if backend is not None else None,
         },
         "tables": tables,
+        "models": models,
         "executable_code_benign": len(results) - len(kept),
         "detector_columns": detector,
         "files": [asdict(r) for r in results],
@@ -315,7 +347,18 @@ def render(report: dict) -> str:
             continue
         if key == "set_aside":
             t = {**t, "title": f"{t['title']} ({report['executable_code_benign']} files; the others unchanged)"}
-        out += [f"## {t['title']}", "", table(t["systems"]), ""]
+        out += [f"## file level: {t['title']}", "",
+                table(t["systems"]), ""]
+    models = report.get("models", {})
+    if models:
+        out += [f"## model level ({models['count']} models in {m['files']} files; {models['multi_file_models']} with "
+                "more than one file)", "",
+                "A model is malicious if any of its files is, and flagged if any of its files is flagged (the manifest "
+                "`model` column groups files; without it every file is its own model).", ""]
+        for key in ("model_label", "model_corrected_label"):
+            t = report["tables"].get(key)
+            if t and (key == "model_label" or t["systems"] != report["tables"]["model_label"]["systems"]):
+                out += [f"### {t['title']}", "", table(t["systems"]), ""]
     if report.get("detector_columns"):
         out += ["## detector: findings that are not alarms (files per column)", "",
                 "| column | malicious files | benign files |", "|---|---:|---:|"]

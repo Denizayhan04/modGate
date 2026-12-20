@@ -288,12 +288,12 @@ def test_observe_results_do_not_change_the_decision_unless_enabled(gate, pickle_
 def test_job_memory_is_validated_and_only_sent_when_not_default(gate, pickle_intake, tmp_path):
     from modgate.sandbox.base import Job
     with pytest.raises(ValueError):
-        Job(tmp_path / "x", "0" * 64, "observe", 10, memory_mb=12289)
+        Job(tmp_path / "x", "0" * 64, "observe", 10, memory_mb=5121)
     with pytest.raises(ValueError):
         Job(tmp_path / "x", "0" * 64, "observe", 10, memory_mb=10)
     backend = FakeBackend(default=result(CONVERTED))
-    run(gate, pickle_intake, backend, memory_mb=8192)
-    assert backend.jobs[0].memory_mb == 8192
+    run(gate, pickle_intake, backend, memory_mb=4096)
+    assert backend.jobs[0].memory_mb == 4096
     backend = FakeBackend(default=result(CONVERTED))
     run(gate, pickle_intake, backend)
     assert backend.jobs[0].memory_mb == 2048
@@ -306,7 +306,7 @@ def test_gvisor_backend_passes_memory_only_when_changed(tmp_path):
     backend = fake(tmp_path, body)
     f = tmp_path / "m.bin"
     f.write_bytes(b"x")
-    for mb, expected in ((2048, False), (6144, True)):
+    for mb, expected in ((2048, False), (4096, True)):
         with pytest.raises(SandboxError):
             backend.run(Job(f, "0" * 64, "observe", 10, mb), tmp_path)
         assert ("--memory-mb" in seen.read_text().split()) is expected

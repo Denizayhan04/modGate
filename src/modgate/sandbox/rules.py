@@ -111,10 +111,19 @@ def behaviour_signals(trace: Trace, file: str, mode: str = "convert") -> list[Si
     return signals
 
 
+KILLED_EXIT_CODES = (137, -9)          # 128 + SIGKILL, as a shell or a wait status reports it
+
+
 def report_signals(result: dict, report: dict | None, file: str, mode: str) -> list[Signal]:
     """Signals for what the wrapper and the guest reported about the run."""
     if result.get("timed_out"):
         return [Signal(SOURCE, Severity.ERROR, file, "timeout", {"timeout_s": result.get("timeout_s")})]
+    if report is None and result.get("exit_code") in KILLED_EXIT_CODES:
+        return [Signal(SOURCE, Severity.ERROR, file, "resource_limit",
+                       {"reason": "killed_without_report", "exit_code": result.get("exit_code"),
+                        "message": "SIGKILL with no report: the memory limit is the usual cause, but this is not "
+                                   "proof of an out-of-memory kill",
+                        "stderr_tail": result.get("stderr_tail", "")[-300:]})]
     if report is None:
         return [Signal(SOURCE, Severity.ERROR, file, "no_report",
                        {"exit_code": result.get("exit_code"), "stderr_tail": result.get("stderr_tail", "")[-500:]})]

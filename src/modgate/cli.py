@@ -372,7 +372,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--sandbox", action="store_true",
                    help="also run the gVisor stages: convert (modgate:gate) and observe (modgate:detector*)")
     s.add_argument("--memory-mb", type=int, default=2048,
-                   help="sandbox memory limit per file in MiB (default 2048, at most 12288)")
+                   help="sandbox memory limit per file in MiB (default 2048, at most 5120)")
     s.add_argument("--timeout", type=int, default=120, help="per-file sandbox timeout in seconds")
     s.add_argument("--limit", type=int, help="only the first N manifest rows")
     s.add_argument("--tmp-dir", help="where the throwaway stores go (default with --sandbox: ./modgate-store/bench, "

@@ -62,7 +62,7 @@
       }
     },
     "opcode": {
-      "version": "1",
+      "version": "2",
       "formats": {
         "pickle": "src/modgate/static/opcode.py _pickle_stream (pickletools.genops)",
         "pytorch_zip": "src/modgate/static/opcode.py _zip: *.pkl members, in memory",

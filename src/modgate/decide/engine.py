@@ -204,6 +204,9 @@ class DetectorResult:
                    for f in self.files)
 
 
+RESOURCE_LIMIT_KINDS = frozenset({"trace_limit", "resource_limit"})
+
+
 def evaluate_detector(files: list[dict], staged: list[tuple[str, Signal]], policy: Policy) -> DetectorResult:
     """The "detector" profile: pure like ``evaluate``; it gives an alarm, never a verdict on releasing a file.
 
@@ -217,6 +220,8 @@ def evaluate_detector(files: list[dict], staged: list[tuple[str, Signal]], polic
                        observe a file of ``observe_formats``
     load_failed        the observe run could not load the file
     code_object        CRITICAL import of a code-object constructor (cloudpickle, dill): bytecode inside the file
+    unlisted_core_import  CRITICAL stdlib/numpy import on no list; an alarm only when ``namespace_rule`` is on
+    resource_limit     the sandbox run hit its memory or trace-log limit (also counted in ``error``)
     """
     prof = policy.detector
     if prof is None:
@@ -236,13 +241,17 @@ def evaluate_detector(files: list[dict], staged: list[tuple[str, Signal]], polic
             name = _name(s)
             if s.severity is Severity.ERROR:
                 note("error", f"{st}: {s.source} {s.kind}")
+                if s.kind in RESOURCE_LIMIT_KINDS:
+                    note("resource_limit", f"{st}: {s.kind}")
             if st == STATIC_STAGE and s.severity is Severity.CRITICAL:
-                if name == prof.static_source and s.kind in prof.static_kinds:
+                if name == prof.static_source and s.kind in prof.alarm_kinds:
                     if prof.is_code_object(s.evidence.get("module"), s.evidence.get("name")):
                         note("code_object", f"{s.evidence.get('module')}.{s.evidence.get('name')}")
                     else:
                         d.static_alarm = True
                         d.reasons.append(f"{s.source} {s.kind} {s.evidence.get('module')}.{s.evidence.get('name')}")
+                elif name == prof.static_source and s.kind == prof.namespace_kind:   # rule off: report only
+                    note("unlisted_core_import", f"{s.evidence.get('module')}.{s.evidence.get('name')}")
                 elif name != prof.static_source:
                     note("external_critical", f"{s.source} {s.kind}")
             elif st == prof.dynamic_stage:
@@ -251,6 +260,8 @@ def evaluate_detector(files: list[dict], staged: list[tuple[str, Signal]], polic
                     d.reasons.append(f"{s.source} {s.kind} {s.evidence.get('message') or ''}".strip())
                 elif s.kind == "load_failed":
                     note("load_failed", s.evidence.get("blocked_global") or s.evidence.get("kind") or "load_failed")
+                    if s.evidence.get("kind") == "out_of_memory":     # the guest itself reported MemoryError
+                        note("resource_limit", "observe: guest MemoryError")
         if fmt not in SAFE_FORMATS:
             if not any(st == STATIC_STAGE and _name(s) == prof.static_source and s.kind == "scanned" for st, s in mine):
                 note("coverage_missing", f"not analysed by {prof.static_source}")

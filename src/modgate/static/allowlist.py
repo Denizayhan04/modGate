@@ -25,6 +25,15 @@ class AllowList:
     exact: frozenset[str]
     prefixes: tuple[str, ...]
     sha256: str                      # over the concatenated file contents, for result files
+    stdlib: frozenset[str] = frozenset()
+    core_prefixes: tuple[str, ...] = ()
+
+    def core_namespace(self, module: str) -> str | None:
+        """``"stdlib"`` / the prefix when ``module`` lives in a namespace the unlisted_core_import rule covers."""
+        top = module.split(".", 1)[0]
+        if top in self.stdlib:
+            return "stdlib"
+        return next((p for p in self.core_prefixes if top == p), None)
 
     def allows(self, full: str) -> bool:
         if is_denied_path(full):
@@ -50,4 +59,9 @@ def load(directory: Path = DIR) -> AllowList:
                 if key == "prefixes" and not entry.endswith("."):
                     raise AllowlistError(f"{path.name}: prefix {entry!r} must end with '.'")
                 bucket.add(entry)
-    return AllowList(frozenset(exact), tuple(sorted(prefixes)), digest.hexdigest())
+    ns_file = directory.parent / "namespaces.json"
+    raw = ns_file.read_bytes()                       # missing or unreadable -> raises, the analyzer fails closed
+    digest.update(raw)
+    ns = json.loads(raw)
+    return AllowList(frozenset(exact), tuple(sorted(prefixes)), digest.hexdigest(),
+                     frozenset(ns["stdlib"]) | frozenset(ns["stdlib_extra"]), tuple(ns["prefixes"]))

@@ -11,6 +11,9 @@ Signals (all carry ``location`` = opcode offset, and ``member`` inside container
     dangerous_import   CRITICAL    a GLOBAL / STACK_GLOBAL / INST / resolved getattr target is on the
                                    deny list (``denylist.py``)
     unknown_import     SUSPICIOUS  an import that is on no allowlist (or cannot be resolved)
+    unlisted_core_import CRITICAL  like unknown_import, but from the stdlib or numpy namespace (a closed set whose
+                                   data classes the allowlists enumerate); no reject authority, so the gate treats it
+                                   as SUSPICIOUS, the detector profile alarms on it only when namespace_rule is on
     getattr_chain      SUSPICIOUS  getattr / object.__getattribute__ whose target or name cannot be
                                    resolved or is not allowlisted; resolved + allowlisted = no signal;
                                    target on the deny list = dangerous_import
@@ -54,7 +57,7 @@ from . import allowlist as allowlist_mod
 from .denylist import is_denied, is_denied_path, normalize
 
 NAME = "opcode"
-VERSION = "1"
+VERSION = "2"
 
 GETATTR_FUNCS = frozenset({"builtins.getattr", "builtins.object.__getattribute__"})
 PARTIAL_FUNCS = frozenset({"functools.partial", "_functools.partial"})
@@ -522,7 +525,12 @@ class OpcodeAnalyzer:
         if is_denied(module, attr):
             ctx.add(Severity.CRITICAL, "dangerous_import", member, **ev)
         elif not ctx.allow.allows(full):
-            ctx.add(Severity.SUSPICIOUS, "unknown_import", member, **ev)
+            ns = ctx.allow.core_namespace(module)
+            if ns:
+                # not on the deny list, not on the allowlist, but in a namespace whose data classes we can enumerate
+                ctx.add(Severity.CRITICAL, "unlisted_core_import", member, namespace=ns, **ev)
+            else:
+                ctx.add(Severity.SUSPICIOUS, "unknown_import", member, **ev)
         return ("g", full), 0
 
     def _call(self, fn, args, pos: int, member, ctx: _Ctx):

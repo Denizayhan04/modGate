@@ -7,7 +7,7 @@ from pathlib import Path
 
 MODES = ("convert", "observe")
 DEFAULT_MEMORY_MB = 2048
-MAX_MEMORY_MB = 12288          # the root wrapper enforces the same cap
+MAX_MEMORY_MB = 5120          # the root wrapper enforces the same cap
 MIN_MEMORY_MB = 64
 
 

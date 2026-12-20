@@ -54,7 +54,8 @@ def test_vanilla_positive_is_the_finding_exit_code_only(raw, positive, covered):
 
 def test_final_sets_need_the_flag_and_a_frozen_policy(tmp_path):
     check_dataset_allowed(Path("data/dev"), False)                     # development data is always fine
-    for name in ("heldout", "interim"):
+    check_dataset_allowed(Path("data/interim"), False)                 # development data since rules v2
+    for name in ("heldout",):
         p = Path("/x/data") / name
         with pytest.raises(BenchError, match="final test set"):
             check_dataset_allowed(p, False)

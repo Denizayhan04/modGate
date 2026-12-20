@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 DEFAULT_PATH = Path(__file__).with_name("policy.json")
@@ -27,6 +27,15 @@ class DetectorProfile:
     observe_formats: tuple[str, ...]            # formats the observe run is applied to (all of them, not only
     #                                             the files the gate would send to dynamic analysis)
     report_columns: tuple[str, ...]
+    namespace_rule: bool = False                # unlisted_core_import (stdlib/numpy) alarms too
+    namespace_kind: str = "unlisted_core_import"
+
+    @property
+    def alarm_kinds(self) -> frozenset[str]:
+        return self.static_kinds | ({self.namespace_kind} if self.namespace_rule else frozenset())
+
+    def with_namespace_rule(self, on: bool) -> "DetectorProfile":
+        return replace(self, namespace_rule=on)
 
     def is_code_object(self, module: str | None, name: str | None) -> bool:
         names = self.not_alarm_globals.get(module or "")
@@ -62,7 +71,8 @@ def _detector(d: dict) -> DetectorProfile:
     profile = DetectorProfile(
         static_source=str(s["source"]), static_kinds=frozenset(s["kinds"]), not_alarm_globals=skip,
         dynamic_stage=str(dyn["stage"]), dynamic_sources=frozenset(dyn["sources"]),
-        observe_formats=tuple(d["observe_formats"]), report_columns=tuple(d["report_columns"]))
+        observe_formats=tuple(d["observe_formats"]), report_columns=tuple(d["report_columns"]),
+        namespace_rule=bool(d["namespace_rule"]))
     if not profile.static_kinds or not profile.dynamic_sources or not profile.observe_formats:
         raise PolicyError("detector profile: static kinds, dynamic sources and observe formats must not be empty")
     return profile

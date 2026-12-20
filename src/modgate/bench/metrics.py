@@ -115,3 +115,20 @@ def table(rows: dict[str, dict]) -> str:
                  _ms(t["mean"]), _ms(t["median"]), _ms(t["p90"]), _ms(t["max"])]
         lines.append("| " + " | ".join(str(c) for c in cells) + " |")
     return "\n".join(lines)
+
+
+def model_level(items: list[tuple[str, str, Observation]]) -> list[tuple[str, Observation]]:
+    """Group ``(model, label, observation)`` per model: a model is malicious if any of its files is, and flagged if
+    any file is (``detected``: any flagged file was found by the tool, not refused; ``covered``: every file was)."""
+    groups: dict[str, list[tuple[str, Observation]]] = {}
+    for model, label, obs in items:
+        groups.setdefault(model, []).append((label, obs))
+    out = []
+    for files in groups.values():
+        label = "malicious" if any(lab == "malicious" for lab, _ in files) else "benign"
+        obs = [o for _, o in files]
+        out.append((label, Observation(
+            positive=any(o.positive for o in obs), detected=any(o.positive and o.detected for o in obs),
+            covered=all(o.covered for o in obs), ms=sum(o.ms for o in obs),
+            outcome="; ".join(sorted({o.outcome for o in obs if o.outcome})))))
+    return out
