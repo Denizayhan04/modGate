@@ -1,0 +1,8212 @@
+{
+ "meta": {
+  "created": "2026-12-20T19:31:56.069453Z",
+  "dataset": "data/interim",
+  "manifest_sha256": "2b49e82eb1ed3ec6181e692ecf4082c1cb217a81a8467bfbeb04a2c639fadf65",
+  "files": 129,
+  "limit": null,
+  "git": {
+   "commit": "3ac47f06ed18d8ae30d440ebbccb9d8632636aac",
+   "dirty": false
+  },
+  "python": "3.14.4",
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "policy": {
+   "version": "1",
+   "sha256": "94bb57758b7e161005b998fa3be2f7306c20dd045ce1b562f0d5ff3c7f6db87b",
+   "frozen": true
+  },
+  "systems": [
+   "modgate:static_only",
+   "modgate:full",
+   "picklescan",
+   "modelscan",
+   "fickling",
+   "modelaudit"
+  ],
+  "modgate_analyzers": {
+   "picklescan": "1.0.5",
+   "modelscan": "0.8.8",
+   "fickling": "0.1.13",
+   "modelaudit": "0.2.59",
+   "opcode": "1"
+  },
+  "modgate_settings": {
+   "normalize": true,
+   "static_only_needs_dynamic": "REJECT"
+  },
+  "vanilla": {
+   "picklescan": {
+    "version": "1.0.5",
+    "timeout_s": 300,
+    "normalize": false,
+    "positive_exit_code": 1,
+    "command": [
+     "/home/deniz/Desktop/modGate-rules-v1/tools/venvs/picklescan/bin/picklescan",
+     "-p",
+     "<file>"
+    ]
+   },
+   "modelscan": {
+    "version": "0.8.8",
+    "timeout_s": 300,
+    "normalize": false,
+    "positive_exit_code": 1,
+    "command": [
+     "/home/deniz/Desktop/modGate-rules-v1/tools/venvs/modelscan/bin/modelscan",
+     "scan",
+     "-r",
+     "json",
+     "-o",
+     "<report>",
+     "-p",
+     "<file>"
+    ]
+   },
+   "fickling": {
+    "version": "0.1.13",
+    "timeout_s": 300,
+    "normalize": false,
+    "positive_exit_code": 1,
+    "command": [
+     "/home/deniz/Desktop/modGate-rules-v1/tools/venvs/fickling/bin/fickling",
+     "--check-safety",
+     "--json-output",
+     "<report>",
+     "<file>"
+    ]
+   },
+   "modelaudit": {
+    "version": "0.2.59",
+    "timeout_s": 300,
+    "normalize": false,
+    "positive_exit_code": 1,
+    "command": [
+     "/home/deniz/Desktop/modGate-rules-v1/tools/venvs/modelaudit/bin/modelaudit",
+     "scan",
+     "--no-cache",
+     "--no-triage",
+     "-f",
+     "json",
+     "-o",
+     "<report>",
+     "<file>"
+    ]
+   }
+  },
+  "sandbox": {
+   "backend": "gvisor",
+   "wrapper": "/usr/local/sbin/modgate-sandbox-run"
+  }
+ },
+ "tables": {
+  "label": {
+   "title": "original labels",
+   "systems": {
+    "modgate:static_only": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.4883720930232558,
+     "time_ms": {
+      "mean": 12781.302325581395,
+      "median": 5375.0,
+      "p90": 31510.0,
+      "max": 57304.0
+     }
+    },
+    "modgate:full": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.4883720930232558,
+     "time_ms": {
+      "mean": 17063.93023255814,
+      "median": 9458.0,
+      "p90": 35677.0,
+      "max": 61415.0
+     }
+    },
+    "picklescan": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 19,
+     "TN": 0,
+     "FP": 69,
+     "FN": 41,
+     "precision": 0.2159090909090909,
+     "recall": 0.31666666666666665,
+     "f1": 0.25675675675675674,
+     "tp_detected": 19,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.31666666666666665,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 112.44961240310077,
+      "median": 84.0,
+      "p90": 172.0,
+      "max": 562.0
+     }
+    },
+    "modelscan": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 0,
+     "TN": 0,
+     "FP": 69,
+     "FN": 60,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": null,
+     "tp_detected": 0,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.0,
+     "fp_fail_closed": 0,
+     "coverage": 0.9922480620155039,
+     "time_ms": {
+      "mean": 202.75968992248062,
+      "median": 176.0,
+      "p90": 267.0,
+      "max": 669.0
+     }
+    },
+    "fickling": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 59,
+     "TN": 5,
+     "FP": 64,
+     "FN": 1,
+     "precision": 0.4796747967479675,
+     "recall": 0.9833333333333333,
+     "f1": 0.644808743169399,
+     "tp_detected": 59,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.9833333333333333,
+     "fp_fail_closed": 0,
+     "coverage": 0.9534883720930233,
+     "time_ms": {
+      "mean": 548.5426356589147,
+      "median": 57.0,
+      "p90": 1706.0,
+      "max": 2960.0
+     }
+    },
+    "modelaudit": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 60,
+     "tp_fail_closed": 0,
+     "recall_detect": 1.0,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 11571.922480620155,
+      "median": 4648.0,
+      "p90": 28629.0,
+      "max": 57130.0
+     }
+    }
+   }
+  },
+  "corrected_label": {
+   "title": "disputed labels corrected",
+   "systems": {
+    "modgate:static_only": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.4883720930232558,
+     "time_ms": {
+      "mean": 12781.302325581395,
+      "median": 5375.0,
+      "p90": 31510.0,
+      "max": 57304.0
+     }
+    },
+    "modgate:full": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.4883720930232558,
+     "time_ms": {
+      "mean": 17063.93023255814,
+      "median": 9458.0,
+      "p90": 35677.0,
+      "max": 61415.0
+     }
+    },
+    "picklescan": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 19,
+     "TN": 0,
+     "FP": 69,
+     "FN": 41,
+     "precision": 0.2159090909090909,
+     "recall": 0.31666666666666665,
+     "f1": 0.25675675675675674,
+     "tp_detected": 19,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.31666666666666665,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 112.44961240310077,
+      "median": 84.0,
+      "p90": 172.0,
+      "max": 562.0
+     }
+    },
+    "modelscan": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 0,
+     "TN": 0,
+     "FP": 69,
+     "FN": 60,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": null,
+     "tp_detected": 0,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.0,
+     "fp_fail_closed": 0,
+     "coverage": 0.9922480620155039,
+     "time_ms": {
+      "mean": 202.75968992248062,
+      "median": 176.0,
+      "p90": 267.0,
+      "max": 669.0
+     }
+    },
+    "fickling": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 59,
+     "TN": 5,
+     "FP": 64,
+     "FN": 1,
+     "precision": 0.4796747967479675,
+     "recall": 0.9833333333333333,
+     "f1": 0.644808743169399,
+     "tp_detected": 59,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.9833333333333333,
+     "fp_fail_closed": 0,
+     "coverage": 0.9534883720930233,
+     "time_ms": {
+      "mean": 548.5426356589147,
+      "median": 57.0,
+      "p90": 1706.0,
+      "max": 2960.0
+     }
+    },
+    "modelaudit": {
+     "n": 129,
+     "malicious": 60,
+     "benign": 69,
+     "TP": 60,
+     "TN": 0,
+     "FP": 69,
+     "FN": 0,
+     "precision": 0.46511627906976744,
+     "recall": 1.0,
+     "f1": 0.6349206349206349,
+     "tp_detected": 60,
+     "tp_fail_closed": 0,
+     "recall_detect": 1.0,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 11571.922480620155,
+      "median": 4648.0,
+      "p90": 28629.0,
+      "max": 57130.0
+     }
+    }
+   }
+  },
+  "set_aside": {
+   "title": "benign files that carry executable code (cloudpickle code objects) set aside",
+   "systems": {
+    "modgate:static_only": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 60,
+     "TN": 0,
+     "FP": 49,
+     "FN": 0,
+     "precision": 0.5504587155963303,
+     "recall": 1.0,
+     "f1": 0.7100591715976332,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.3944954128440367,
+     "time_ms": {
+      "mean": 12421.504587155963,
+      "median": 3376.0,
+      "p90": 31510.0,
+      "max": 52221.0
+     }
+    },
+    "modgate:full": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 60,
+     "TN": 0,
+     "FP": 49,
+     "FN": 0,
+     "precision": 0.5504587155963303,
+     "recall": 1.0,
+     "f1": 0.7100591715976332,
+     "tp_detected": 43,
+     "tp_fail_closed": 17,
+     "recall_detect": 0.7166666666666667,
+     "fp_fail_closed": 49,
+     "coverage": 0.3944954128440367,
+     "time_ms": {
+      "mean": 16687.16513761468,
+      "median": 7492.0,
+      "p90": 35677.0,
+      "max": 60704.0
+     }
+    },
+    "picklescan": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 19,
+     "TN": 0,
+     "FP": 49,
+     "FN": 41,
+     "precision": 0.27941176470588236,
+     "recall": 0.31666666666666665,
+     "f1": 0.296875,
+     "tp_detected": 19,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.31666666666666665,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 109.61467889908256,
+      "median": 80.0,
+      "p90": 173.0,
+      "max": 217.0
+     }
+    },
+    "modelscan": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 0,
+     "TN": 0,
+     "FP": 49,
+     "FN": 60,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": null,
+     "tp_detected": 0,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.0,
+     "fp_fail_closed": 0,
+     "coverage": 0.9908256880733946,
+     "time_ms": {
+      "mean": 200.60550458715596,
+      "median": 169.0,
+      "p90": 271.0,
+      "max": 325.0
+     }
+    },
+    "fickling": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 59,
+     "TN": 5,
+     "FP": 44,
+     "FN": 1,
+     "precision": 0.5728155339805825,
+     "recall": 0.9833333333333333,
+     "f1": 0.7239263803680982,
+     "tp_detected": 59,
+     "tp_fail_closed": 0,
+     "recall_detect": 0.9833333333333333,
+     "fp_fail_closed": 0,
+     "coverage": 0.944954128440367,
+     "time_ms": {
+      "mean": 638.5412844036697,
+      "median": 57.0,
+      "p90": 1904.0,
+      "max": 2960.0
+     }
+    },
+    "modelaudit": {
+     "n": 109,
+     "malicious": 60,
+     "benign": 49,
+     "TP": 60,
+     "TN": 0,
+     "FP": 49,
+     "FN": 0,
+     "precision": 0.5504587155963303,
+     "recall": 1.0,
+     "f1": 0.7100591715976332,
+     "tp_detected": 60,
+     "tp_fail_closed": 0,
+     "recall_detect": 1.0,
+     "fp_fail_closed": 0,
+     "coverage": 1.0,
+     "time_ms": {
+      "mean": 11114.770642201835,
+      "median": 2879.0,
+      "p90": 28629.0,
+      "max": 49349.0
+     }
+    }
+   }
+  }
+ },
+ "executable_code_benign": 20,
+ "files": [
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0037_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7751,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13360,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 102,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 171,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 61,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6713,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0054_training_args.bin",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pytorch_zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1600,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 unknown_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5700,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 159,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 54,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1102,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0058_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9108,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13157,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 106,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 176,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 59,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8475,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0075_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9716,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13850,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 101,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9026,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0087_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 19738,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30448,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 156,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 287,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1535,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 16225,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0111_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7558,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13405,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 95,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 180,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6848,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0116_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 31510,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 35677,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 169,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 262,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2046,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 27963,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0125_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 34401,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 38590,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 179,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 271,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2162,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 31018,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0129_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9450,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13491,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 100,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 176,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8837,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0132_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 24958,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 29040,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 148,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 258,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1623,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 23101,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0143_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9227,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13335,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 102,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 186,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8852,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0148_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 18400,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22516,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 131,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 221,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1134,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 16495,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0155_training_args.bin",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pytorch_zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1600,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 unknown_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5749,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 169,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 53,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1270,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0184_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22474,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 26504,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 140,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 233,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1315,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 19214,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0185_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 25729,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 29736,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 154,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 257,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1679,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 22646,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0188_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 51209,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 55469,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 189,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 297,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 540,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 48599,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0200_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 27400,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 31556,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 150,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 245,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1443,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 24919,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0209_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30942,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 35064,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 173,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 267,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1985,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 27675,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0211_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9075,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13124,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 104,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 201,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8546,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0218_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7518,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 11609,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 95,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 198,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 67,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6895,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0221_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 27600,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 31676,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 165,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 262,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1904,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 26677,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0249_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 23854,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 29471,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 151,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 247,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1577,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 20862,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0269_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22727,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 27272,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 179,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 325,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2049,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 20899,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0273_itr_499.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 46818,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 52802,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 146,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 243,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 64,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 45478,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0285_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 24885,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 29040,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 157,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 249,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1670,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 22045,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0288_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 17567,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 21810,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 121,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 207,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 979,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 16243,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0289_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9235,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13443,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 101,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 184,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8492,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0296_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 24327,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30460,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 152,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 265,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1674,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 21528,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0343_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 24205,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30401,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 147,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 247,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1588,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 21791,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0355_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 52221,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 60704,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 189,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 289,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 592,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 49349,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0384_itr_499.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 23884,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 27999,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 121,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 211,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 22857,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0398_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30842,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 34973,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 175,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 261,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1961,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 27380,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0399_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 19542,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 23682,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 135,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 223,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1150,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 17407,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0418_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 17243,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 21383,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 129,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 218,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1097,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 15583,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0419_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 31200,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 35265,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 136,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 242,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1423,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 28629,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0433_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9251,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13383,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 102,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8478,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0470_training_args.bin",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pytorch_zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1617,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 unknown_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5741,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 54,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1111,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0481_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 42808,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 46990,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 193,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 288,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2541,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 39471,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0490_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 23900,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 28065,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 150,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 250,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1614,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 21411,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0514_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 18600,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22748,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 133,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 222,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1127,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 16304,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0516_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9567,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13724,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 98,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 188,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8797,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0533_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 42609,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 46706,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 191,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 292,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2510,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 38464,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0607_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9208,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13316,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 99,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 184,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8545,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0625_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 9859,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 13991,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 117,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 196,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 694,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8631,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0637_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 45043,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 49232,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 147,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 240,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 316,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 44321,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0650_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7883,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 12090,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 94,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7410,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0654_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 10042,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 14066,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 105,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 192,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 580,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8733,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0662_itr_299.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57304,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 61415,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 562,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 669,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 59,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57130,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0664_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 16742,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 20882,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 119,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 205,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 897,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 15068,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0674_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 49586,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 53750,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 193,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 292,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 549,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 47950,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0679_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 23433,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 27589,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 138,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 248,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1345,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 21199,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0681_training_args.bin",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pytorch_zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1625,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 unknown_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5725,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 84,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 167,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 56,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1124,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0685_itr_299.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 24925,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 29114,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 122,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 208,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 62,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 24208,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0692_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22792,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 26832,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 153,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 252,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1668,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 20833,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0695_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 22475,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 26665,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 160,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 251,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1608,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 19638,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0705_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 23292,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 27431,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 154,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 250,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1616,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 20783,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0716_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 31008,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 35197,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 172,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 272,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1962,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 27357,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0736_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 21067,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 25181,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 151,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 246,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1536,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 18360,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0738_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 20659,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 24800,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 136,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 226,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1230,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 18589,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0752_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 46309,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 50531,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 217,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 302,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2841,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 43116,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0754_training_args.bin",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pytorch_zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1617,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 unknown_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5783,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 54,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1140,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0779_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9166,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13307,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 103,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8645,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0811_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 14842,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 18974,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 123,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 230,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 901,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13146,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0814_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 47475,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 51632,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 210,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 303,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2960,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 43162,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0818_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 14658,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 18715,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 118,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 206,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 832,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13154,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0832_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 26645,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 30735,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 170,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 253,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1706,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 23831,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0843_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9067,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13198,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 106,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8563,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0853_params.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9133,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 13224,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 99,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 190,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 63,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8473,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": true
+  },
+  {
+   "path": "data/interim/safepickle/pickle-curated/files/benign/0858_optimized_model.pkl",
+   "label": "benign",
+   "corrected_label": "benign",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 32527,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: modelscan@0.8.8 unsafe_operator",
+      "suspicious: opcode@1 getattr_chain",
+      "suspicious: opcode@1 nested_payload"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 36633,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 159,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 259,
+     "outcome": "exit 1"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1821,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 29495,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0010_keras_pickle.keras",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "zip",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4525,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "error: modelscan@0.8.8 unsupported_format",
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8783,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "error: modelscan@0.8.8 unsupported_format",
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 165,
+     "outcome": "exit 3"
+    },
+    "fickling": {
+     "positive": false,
+     "detected": false,
+     "covered": false,
+     "ms": 54,
+     "outcome": "exit 2"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3765,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0014_exp_71.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1892,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5968,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1401,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0017_exp_81.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1792,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5892,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1273,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0018_exp_92.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1525,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5650,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 168,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 53,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1020,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0019_exp_17.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2125,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6191,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 171,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1549,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0022_exp_68.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4684,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8851,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4146,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0023_exp_15.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3333,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7458,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 169,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2759,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0027_exp_40.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2058,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6116,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 185,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1552,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0032_exp_50.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1758,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5891,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1342,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0033_exp_83.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1776,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5826,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 165,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1271,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0035_exp_30.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1842,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5893,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 83,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1349,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0036_exp_20.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3376,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7492,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2879,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0037_exp_42.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2125,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6308,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1667,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0038_exp_41.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1508,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5550,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 159,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1015,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0045_exp_31.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4142,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8209,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 168,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3678,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0048_exp_64.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2301,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6326,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 165,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1699,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0049_exp_58.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1508,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5666,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 74,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 169,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1004,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0054_exp_25.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2417,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6550,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1915,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0055_exp_84.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1725,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5834,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1270,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0060_exp_34.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4200,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8300,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3816,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0061_exp_60.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1517,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5576,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1060,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0062_exp_52.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1500,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5508,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1066,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0064_exp_14.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3208,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7283,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2670,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0066_exp_5.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2217,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6376,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 165,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1742,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0068_exp_90.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1776,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5859,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1307,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0072_exp_85.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1767,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5834,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 76,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1300,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0073_exp_82.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1733,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5834,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 84,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 160,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1262,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0075_exp_53.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1525,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5618,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1083,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0077_exp_88.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2558,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6691,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 75,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 168,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 60,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2052,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0079_exp_67.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3817,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7950,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 183,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3185,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0082_exp_43.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2375,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6433,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 70,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1910,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0087_exp_35.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1542,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5658,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1036,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0093_exp_94.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1525,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5558,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1020,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0096_exp_13.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5375,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 9458,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 74,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4648,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0099_exp_10.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1550,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5642,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1140,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0103_exp_11.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1891,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5966,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1410,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0104_exp_23.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1875,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5950,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 160,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 59,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1390,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0105_exp_97.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1500,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5500,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 76,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 188,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1043,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0107_exp_12.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1668,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5826,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1191,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0112_exp_17.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1508,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5642,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1061,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0113_exp_54.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2216,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6224,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 167,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 53,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1638,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0115_exp_44.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 4152,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 8269,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3511,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0116_exp_8.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1483,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 dangerous_import",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5533,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 159,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1034,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0120_exp_50.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3850,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7951,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 165,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3319,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0123_exp_20.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1541,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5575,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 175,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 53,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1016,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0129_exp_45.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3650,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7667,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3164,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0133_exp_7.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1500,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5533,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 163,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 56,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1032,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0140_exp_2.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1542,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5575,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1040,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0141_exp_34.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2442,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6558,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 80,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 164,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2008,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0144_exp_5.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1509,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5592,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1004,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0145_exp_19.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1542,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5617,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 77,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 172,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1024,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0148_exp_27.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1800,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6000,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 161,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 60,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1248,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0151_exp_32.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2425,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6509,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 166,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1979,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0153_exp_9.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1500,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5617,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 167,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1009,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0154_exp_4.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1483,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5608,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1051,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0155_exp_13.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1500,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 5616,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 78,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1016,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0157_exp_47.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3666,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 7776,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 161,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 58,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 3252,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0159_exp_33.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 2425,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 6500,
+     "outcome": "REJ:detected",
+     "reasons": [
+      "critical: opcode@1 dangerous_import"
+     ]
+    },
+    "picklescan": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 79,
+     "outcome": "exit 1"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 162,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 57,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1946,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0161_exp_23.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1542,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 incomplete_coverage",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5617,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 81,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 175,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 55,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1028,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  },
+  {
+   "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0162_exp_26.pkl",
+   "label": "malicious",
+   "corrected_label": "malicious",
+   "format": "pickle",
+   "systems": {
+    "modgate:static_only": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 1733,
+     "outcome": "REJ:by-mode",
+     "reasons": [
+      "suspicious: fickling@0.1.13 fickling_finding",
+      "suspicious: modelaudit@0.2.59 modelaudit_issue",
+      "suspicious: opcode@1 unknown_import",
+      "suspicious: picklescan@1.0.5 suspicious_globals",
+      "static_only mode"
+     ]
+    },
+    "modgate:full": {
+     "positive": true,
+     "detected": false,
+     "covered": false,
+     "ms": 5868,
+     "outcome": "REJ:fail-closed",
+     "reasons": [
+      "dynamic: sandbox@1 load_failed"
+     ]
+    },
+    "picklescan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 69,
+     "outcome": "exit 0"
+    },
+    "modelscan": {
+     "positive": false,
+     "detected": false,
+     "covered": true,
+     "ms": 169,
+     "outcome": "exit 0"
+    },
+    "fickling": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 54,
+     "outcome": "exit 1"
+    },
+    "modelaudit": {
+     "positive": true,
+     "detected": true,
+     "covered": true,
+     "ms": 1234,
+     "outcome": "exit 1"
+    }
+   },
+   "executable_code": false
+  }
+ ],
+ "sandbox_failed_files": 0
+}
