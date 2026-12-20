@@ -6,6 +6,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MODES = ("convert", "observe")
+DEFAULT_MEMORY_MB = 2048
+MAX_MEMORY_MB = 12288          # the root wrapper enforces the same cap
+MIN_MEMORY_MB = 64
 
 
 class SandboxError(Exception):
@@ -18,6 +21,11 @@ class Job:
     sha256: str
     mode: str
     timeout_s: int = 300
+    memory_mb: int = DEFAULT_MEMORY_MB
+
+    def __post_init__(self) -> None:
+        if not MIN_MEMORY_MB <= self.memory_mb <= MAX_MEMORY_MB:
+            raise ValueError(f"memory_mb must be {MIN_MEMORY_MB}..{MAX_MEMORY_MB}, got {self.memory_mb}")
 
 
 @dataclass

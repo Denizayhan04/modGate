@@ -281,3 +281,49 @@ def test_observe_results_do_not_change_the_decision_unless_enabled(gate, pickle_
     run(gate, pickle_intake, FakeBackend(default=result(LOADED, strace=(FIX / "exec_clone_strace.log").read_text())),
         mode="observe")
     assert decide(store, reg, audit, pickle_intake, policy=load_policy()).verdict is Verdict.CONVERT_ONLY
+
+
+# --- memory limit plumbing and the strace log limit ----------------------------------------------------------
+
+def test_job_memory_is_validated_and_only_sent_when_not_default(gate, pickle_intake, tmp_path):
+    from modgate.sandbox.base import Job
+    with pytest.raises(ValueError):
+        Job(tmp_path / "x", "0" * 64, "observe", 10, memory_mb=12289)
+    with pytest.raises(ValueError):
+        Job(tmp_path / "x", "0" * 64, "observe", 10, memory_mb=10)
+    backend = FakeBackend(default=result(CONVERTED))
+    run(gate, pickle_intake, backend, memory_mb=8192)
+    assert backend.jobs[0].memory_mb == 8192
+    backend = FakeBackend(default=result(CONVERTED))
+    run(gate, pickle_intake, backend)
+    assert backend.jobs[0].memory_mb == 2048
+
+
+def test_gvisor_backend_passes_memory_only_when_changed(tmp_path):
+    from modgate.sandbox.base import Job
+    seen = tmp_path / "argv"
+    body = f'printf "%s\\n" "$@" > {seen}\nexit 3\n'
+    backend = fake(tmp_path, body)
+    f = tmp_path / "m.bin"
+    f.write_bytes(b"x")
+    for mb, expected in ((2048, False), (6144, True)):
+        with pytest.raises(SandboxError):
+            backend.run(Job(f, "0" * 64, "observe", 10, mb), tmp_path)
+        assert ("--memory-mb" in seen.read_text().split()) is expected
+
+
+def test_strace_log_over_the_cap_is_an_error_not_a_clean_run(gate, pickle_intake):
+    refused = {"outputs": {"strace.log": {"refused": "log larger than the cap", "source_bytes": 300 << 20}}}
+    res = run(gate, pickle_intake, FakeBackend(default=result(CONVERTED, **refused)), mode="observe")
+    assert "trace_limit" in kinds(res, Severity.ERROR)
+    sig = next(s for s in res.signals if s.kind == "trace_limit")
+    assert sig.evidence["source_bytes"] == 300 << 20
+    ok = run(gate, pickle_intake, FakeBackend(default=result(CONVERTED)), mode="observe")
+    assert "trace_limit" not in kinds(ok)
+
+
+def test_only_formats_limits_which_files_are_run(gate, tmp_path):
+    iid = scanned(gate, make_pickle(tmp_path / "m.pkl"))
+    backend = FakeBackend(default=result(CONVERTED))
+    res = run(gate, iid, backend, mode="observe", only_formats={"pytorch_zip"})
+    assert backend.jobs == [] and "stage_complete" in kinds(res)

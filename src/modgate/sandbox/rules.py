@@ -86,6 +86,17 @@ def call_signals(c: Syscall, file: str, mode: str = "convert") -> list[Signal]:
     return out
 
 
+def trace_limit_signal(wrapper: dict, file: str) -> Signal | None:
+    """ERROR when the wrapper refused to hand back the strace log (larger than its cap): the run was not observed
+    completely, so nothing it did (or did not do) can be trusted."""
+    log = (wrapper.get("outputs") or {}).get("strace.log")
+    if isinstance(log, dict) and "refused" in log:
+        return Signal(SOURCE, Severity.ERROR, file, "trace_limit",
+                      {"reason": log["refused"], "source_bytes": log.get("source_bytes"),
+                       "message": "the syscall log hit the size limit; the run is not trustworthy"})
+    return None
+
+
 def behaviour_signals(trace: Trace, file: str, mode: str = "convert") -> list[Signal]:
     """Signals for one traced run; an untrustworthy or empty trace is an ERROR (fail-closed)."""
     signals: list[Signal] = []

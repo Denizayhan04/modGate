@@ -65,7 +65,8 @@ def run(env, **kw):
     cfg, root, model, _ = env
     args = {"mode": "convert", "file": str(model), "sha256": SHA, "out_dir": str(root / "out"), "timeout": 20}
     args.update(kw)
-    return sr.run_job(cfg, args["mode"], args["file"], args["sha256"], args["out_dir"], args["timeout"])
+    extra = {"memory_mb": args["memory_mb"]} if "memory_mb" in args else {}
+    return sr.run_job(cfg, args["mode"], args["file"], args["sha256"], args["out_dir"], args["timeout"], **extra)
 
 
 def test_happy_path_copies_only_fixed_outputs_and_cleans_up(env):
@@ -205,3 +206,26 @@ def test_other_sudo_caller_is_refused(monkeypatch):
         sr.check_caller({"caller_uid": 1000}, euid=0)
     monkeypatch.setenv("SUDO_UID", "1000")
     sr.check_caller({"caller_uid": 1000}, euid=0)
+
+
+# --- configurable memory limit: default 2 GiB, at most 12 GiB ----------------------------------------------------
+
+def test_memory_defaults_to_2_gib_and_is_configurable_up_to_12_gib(tmp_path):
+    assert sr.DEFAULT_MEMORY_MB == 2048 and sr.MAX_MEMORY_MB == 12288
+    spec = sr.build_spec("observe", tmp_path, "cid")
+    assert spec["linux"]["resources"]["memory"] == {"limit": 2 << 30, "swap": 2 << 30}
+    big = sr.build_spec("observe", tmp_path, "cid", 12288)
+    assert big["linux"]["resources"]["memory"] == {"limit": 12 << 30, "swap": 12 << 30}
+
+
+@pytest.mark.parametrize("mb", [0, 63, 12289, 1 << 20, -5])
+def test_memory_outside_the_allowed_range_is_refused(env, mb):
+    with pytest.raises(sr.Refused, match="memory"):
+        run(env, mode="observe", memory_mb=mb)
+
+
+def test_requested_memory_is_recorded_in_the_result(env):
+    _, root, _, _ = env
+    (root / "out2").mkdir(mode=0o700)
+    assert run(env, memory_mb=4096)["memory_mb"] == 4096
+    assert run(env, out_dir=str(root / "out2"))["memory_mb"] == 2048

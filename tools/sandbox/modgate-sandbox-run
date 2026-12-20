@@ -6,7 +6,7 @@ sudoers rule. It never trusts the caller: the OCI spec is generated HERE from fi
 the model is copied into a root-owned job directory after its SHA-256 is verified, and only
 a fixed set of runsc flags is ever used. Everything the caller can influence is validated:
 
-    modgate-sandbox-run <convert|observe> --file PATH --sha256 HEX --out-dir DIR [--timeout S]
+    modgate-sandbox-run <convert|observe> --file PATH --sha256 HEX --out-dir DIR [--timeout S] [--memory-mb M]
 
 * the caller must be the uid in /etc/modgate/sandbox.conf (and root-owned, not group/world
   writable); PATH and DIR must resolve (through the opened descriptor) below one of the
@@ -57,7 +57,9 @@ MAX_INPUT = 4 << 30
 MAX_TIMEOUT = 300
 MAX_LOG = 256 << 20
 MAX_STDIO = 1 << 20
-MEMORY_LIMIT = 2 << 30
+DEFAULT_MEMORY_MB = 2048
+MAX_MEMORY_MB = 12288          # hard cap, whatever the caller asks for
+MIN_MEMORY_MB = 64
 PIDS_LIMIT = 256
 STRACE_SYSCALLS = ("execve,execveat,clone,clone3,fork,vfork,connect,socket,bind,listen,accept,accept4,"
                    "openat,open,creat,unlink,unlinkat,rename,renameat,renameat2,mkdir,mkdirat,symlink,"
@@ -155,7 +157,8 @@ def copy_verified(src_fd: int, dst: Path, expected: str) -> None:
 
 # --- OCI spec (generated here, never read from the caller) -------------------------------------
 
-def build_spec(mode: str, job: Path, cid: str) -> dict:
+def build_spec(mode: str, job: Path, cid: str, memory_mb: int = DEFAULT_MEMORY_MB) -> dict:
+    memory = memory_mb << 20
     return {
         "ociVersion": "1.0.2",
         "process": {
@@ -185,7 +188,7 @@ def build_spec(mode: str, job: Path, cid: str) -> dict:
         "linux": {
             "namespaces": [{"type": t} for t in ("pid", "network", "ipc", "uts", "mount")],
             "cgroupsPath": f"/modgate/{cid}",
-            "resources": {"memory": {"limit": MEMORY_LIMIT, "swap": MEMORY_LIMIT},
+            "resources": {"memory": {"limit": memory, "swap": memory},
                           "pids": {"limit": PIDS_LIMIT}},
         },
     }
@@ -304,9 +307,12 @@ def remove_job(job: Path) -> None:
         raise InfraError(f"job directory could not be removed: {job}")
 
 
-def run_job(cfg: dict, mode: str, file: str, sha256: str, out_dir: str, timeout: int) -> dict:
+def run_job(cfg: dict, mode: str, file: str, sha256: str, out_dir: str, timeout: int,
+            memory_mb: int = DEFAULT_MEMORY_MB) -> dict:
     if mode not in MODES:
         raise Refused("unknown mode")
+    if not MIN_MEMORY_MB <= memory_mb <= MAX_MEMORY_MB:
+        raise Refused(f"memory must be {MIN_MEMORY_MB}..{MAX_MEMORY_MB} MiB")
     if not SHA256.fullmatch(sha256):
         raise Refused("sha256 must be 64 lowercase hex characters")
     timeout = max(1, min(int(timeout), MAX_TIMEOUT))
@@ -323,14 +329,14 @@ def run_job(cfg: dict, mode: str, file: str, sha256: str, out_dir: str, timeout:
         if os.geteuid() == 0:
             os.chown(job / "output", GUEST_UID, GUEST_GID)
         os.chmod(job / "output", 0o700)
-        (job / "bundle" / "config.json").write_text(json.dumps(build_spec(mode, job, cid)), encoding="utf-8")
+        (job / "bundle" / "config.json").write_text(json.dumps(build_spec(mode, job, cid, memory_mb)), encoding="utf-8")
         info = runsc_info()
         t0 = time.monotonic()
         code, timed_out = run_guest(job, cid, timeout)
         ms = int((time.monotonic() - t0) * 1000)
         copied = collect(job, mode, out_fd, cfg)
         result = {"schema": 1, "mode": mode, "input_sha256": sha256, "input_bytes": size, "exit_code": code,
-                  "timed_out": timed_out, "timeout_s": timeout, "duration_ms": ms, "runsc": info,
+                  "timed_out": timed_out, "timeout_s": timeout, "memory_mb": memory_mb, "duration_ms": ms, "runsc": info,
                   "stdout_tail": tail(job / "logs" / "stdout"), "stderr_tail": tail(job / "logs" / "stderr"),
                   "outputs": copied}
         write_result(out_fd, result, cfg)
@@ -350,6 +356,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sha256", required=True)
     p.add_argument("--out-dir", required=True)
     p.add_argument("--timeout", type=int, default=MAX_TIMEOUT)
+    p.add_argument("--memory-mb", type=int, default=DEFAULT_MEMORY_MB)
     try:
         args = p.parse_args(argv)
     except SystemExit:
@@ -358,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = load_config()
         check_caller(cfg)
         os.umask(0o077)
-        run_job(cfg, args.mode, args.file, args.sha256, args.out_dir, args.timeout)
+        run_job(cfg, args.mode, args.file, args.sha256, args.out_dir, args.timeout, args.memory_mb)
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 3

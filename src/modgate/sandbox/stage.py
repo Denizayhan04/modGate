@@ -23,7 +23,7 @@ from ..signals import Severity, Signal
 from ..store import Store
 from ..util import sha256_file
 from . import rules, strace
-from .base import MODES, Job, SandboxBackend, SandboxError
+from .base import DEFAULT_MEMORY_MB, MODES, Job, SandboxBackend, SandboxError
 
 STAGE = "sandbox"            # signals of the convert run (decide's dynamic stage)
 STAGES = {"convert": STAGE, "observe": "observe"}
@@ -67,7 +67,9 @@ def _fresh_private_dir(path: Path) -> Path:
 
 
 def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str, backend: SandboxBackend,
-              mode: str = "convert", timeout_s: int = 300, actor: str = "modgate-sandbox") -> SandboxResult:
+              mode: str = "convert", timeout_s: int = 300, actor: str = "modgate-sandbox",
+              memory_mb: int = DEFAULT_MEMORY_MB,
+              only_formats: frozenset[str] | set[str] | None = None) -> SandboxResult:
     if mode not in MODES:
         raise ValueError(f"unsupported sandbox mode {mode!r}; available: {', '.join(MODES)}")
     row = registry.get(intake_id)
@@ -108,10 +110,10 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
         registry.clear_conversions(intake_id)
     for i, f in enumerate(files):
         rel, fmt = f["path"], f["format"]
-        if fmt in SAFE_FORMATS:
+        if fmt in SAFE_FORMATS or (only_formats is not None and fmt not in only_formats):
             continue
         f0 = time.monotonic()
-        job = Job(base / rel, f["sha256"], mode, timeout_s)
+        job = Job(base / rel, f["sha256"], mode, timeout_s, memory_mb)
         try:
             res = backend.run(job, _fresh_private_dir(root / f"{i:03d}-{mode}"))
         except SandboxError as e:
@@ -122,7 +124,9 @@ def run_stage(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
                               {"reason": f"backend_raised {type(e).__name__}: {e}"[:600]}))
             continue
         trace = strace.parse(res.strace)
-        found = rules.behaviour_signals(trace, rel, mode) + rules.report_signals(res.wrapper, res.report, rel, mode)
+        limit = rules.trace_limit_signal(res.wrapper, rel)
+        found = (([limit] if limit else []) + rules.behaviour_signals(trace, rel, mode)
+                 + rules.report_signals(res.wrapper, res.report, rel, mode))
         status = (res.report or {}).get("status")
         if status == "converted" and res.converted is not None:
             target = converted_path(store, intake_id, i)

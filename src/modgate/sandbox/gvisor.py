@@ -10,7 +10,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from .base import Job, Result, SandboxBackend, SandboxError
+from .base import DEFAULT_MEMORY_MB, Job, Result, SandboxBackend, SandboxError
 
 WRAPPER = "/usr/local/sbin/modgate-sandbox-run"
 SUDO = "/usr/bin/sudo"
@@ -26,6 +26,8 @@ class GVisorBackend(SandboxBackend):
     def run(self, job: Job, out_dir: Path) -> Result:
         argv = [self.sudo, "-n", self.wrapper, job.mode, "--file", str(job.file), "--sha256", job.sha256,
                 "--out-dir", str(out_dir), "--timeout", str(job.timeout_s)]
+        if job.memory_mb != DEFAULT_MEMORY_MB:      # an installed wrapper that predates the flag keeps working
+            argv += ["--memory-mb", str(job.memory_mb)]
         try:
             p = subprocess.run(argv, capture_output=True, text=True, timeout=job.timeout_s + 120,
                                env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, check=False)
