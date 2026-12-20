@@ -1,0 +1,147 @@
+# modgate bench: data/dev
+
+89 files, git 416d2b4d2917, policy 2-dev 350e7bb03994 (frozen: False), manifest 7ff5616f97e8
+
+Positive = malicious. ModGate: blocked = anything but ACCEPT/CONVERT_ONLY; vanilla tools: exit code 1.
+TP detected = found by the tool; TP fail-closed = refused by an error, missing coverage or mode.
+
+Detector rows: positive = alarm (resolved opcode dangerous_import that is no code-object constructor, or CRITICAL behaviour in the observe run). There is no fail-closed refusal: an error, missing coverage or a failed load is a *no alarm* that shows up in the columns below.
+
+## original labels
+
+| Tool | TP | TN | FP | FN | P % | R % | F1 % | R(detect) % | TP detected | TP fail-closed | Coverage % | mean ms | median ms | p90 ms | max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 30 | 0 | 59 | 0 | 33.7 | 100.0 | 50.4 | 96.7 | 29 | 1 | 49.4 | 13554 | 2516 | 33524 | 226649 |
+| modgate:gate | 30 | 17 | 42 | 0 | 41.7 | 100.0 | 58.8 | 96.7 | 29 | 1 | 68.5 | 17729 | 6933 | 37605 | 231733 |
+| modgate:detector | 30 | 56 | 3 | 0 | 90.9 | 100.0 | 95.2 | 100.0 | 30 | 0 | 98.9 | 15333 | 6192 | 33929 | 227022 |
+| modgate:detector-static | 29 | 56 | 3 | 1 | 90.6 | 96.7 | 93.5 | 96.7 | 29 | 0 | 98.9 | 13554 | 2516 | 33524 | 226649 |
+| modgate:detector-dynamic | 14 | 58 | 1 | 16 | 93.3 | 46.7 | 62.2 | 46.7 | 14 | 0 | 100.0 | 1779 | 483 | 4167 | 5467 |
+| picklescan | 11 | 18 | 41 | 19 | 21.2 | 36.7 | 26.8 | 36.7 | 11 | 0 | 97.8 | 146 | 83 | 178 | 2166 |
+| modelscan | 1 | 23 | 36 | 29 | 2.7 | 3.3 | 3.0 | 3.3 | 1 | 0 | 84.3 | 241 | 168 | 291 | 2393 |
+| fickling | 22 | 23 | 36 | 8 | 37.9 | 73.3 | 50.0 | 73.3 | 22 | 0 | 65.2 | 333 | 55 | 639 | 10476 |
+| modelaudit | 29 | 0 | 59 | 1 | 33.0 | 96.7 | 49.2 | 96.7 | 29 | 0 | 98.9 | 12433 | 1689 | 30529 | 207098 |
+
+## disputed labels corrected
+
+| Tool | TP | TN | FP | FN | P % | R % | F1 % | R(detect) % | TP detected | TP fail-closed | Coverage % | mean ms | median ms | p90 ms | max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 33 | 0 | 56 | 0 | 37.1 | 100.0 | 54.1 | 97.0 | 32 | 1 | 49.4 | 13554 | 2516 | 33524 | 226649 |
+| modgate:gate | 33 | 17 | 39 | 0 | 45.8 | 100.0 | 62.9 | 97.0 | 32 | 1 | 68.5 | 17729 | 6933 | 37605 | 231733 |
+| modgate:detector | 33 | 56 | 0 | 0 | 100.0 | 100.0 | 100.0 | 100.0 | 33 | 0 | 98.9 | 15333 | 6192 | 33929 | 227022 |
+| modgate:detector-static | 32 | 56 | 0 | 1 | 100.0 | 97.0 | 98.5 | 97.0 | 32 | 0 | 98.9 | 13554 | 2516 | 33524 | 226649 |
+| modgate:detector-dynamic | 15 | 56 | 0 | 18 | 100.0 | 45.5 | 62.5 | 45.5 | 15 | 0 | 100.0 | 1779 | 483 | 4167 | 5467 |
+| picklescan | 14 | 18 | 38 | 19 | 26.9 | 42.4 | 32.9 | 42.4 | 14 | 0 | 97.8 | 146 | 83 | 178 | 2166 |
+| modelscan | 3 | 22 | 34 | 30 | 8.1 | 9.1 | 8.6 | 9.1 | 3 | 0 | 84.3 | 241 | 168 | 291 | 2393 |
+| fickling | 25 | 23 | 33 | 8 | 43.1 | 75.8 | 54.9 | 75.8 | 25 | 0 | 65.2 | 333 | 55 | 639 | 10476 |
+| modelaudit | 32 | 0 | 56 | 1 | 36.4 | 97.0 | 52.9 | 97.0 | 32 | 0 | 98.9 | 12433 | 1689 | 30529 | 207098 |
+
+## benign files that carry executable code (cloudpickle code objects) set aside (12 files; the others unchanged)
+
+| Tool | TP | TN | FP | FN | P % | R % | F1 % | R(detect) % | TP detected | TP fail-closed | Coverage % | mean ms | median ms | p90 ms | max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 30 | 0 | 47 | 0 | 39.0 | 100.0 | 56.1 | 96.7 | 29 | 1 | 41.6 | 11653 | 2125 | 17691 | 226649 |
+| modgate:gate | 30 | 17 | 30 | 0 | 50.0 | 100.0 | 66.7 | 96.7 | 29 | 1 | 63.6 | 15854 | 6458 | 21683 | 231733 |
+| modgate:detector | 30 | 44 | 3 | 0 | 90.9 | 100.0 | 95.2 | 100.0 | 30 | 0 | 98.7 | 13602 | 5883 | 18113 | 227022 |
+| modgate:detector-static | 29 | 44 | 3 | 1 | 90.6 | 96.7 | 93.5 | 96.7 | 29 | 0 | 98.7 | 11653 | 2125 | 17691 | 226649 |
+| modgate:detector-dynamic | 14 | 46 | 1 | 16 | 93.3 | 46.7 | 62.2 | 46.7 | 14 | 0 | 100.0 | 1949 | 667 | 4175 | 5467 |
+| picklescan | 11 | 18 | 29 | 19 | 27.5 | 36.7 | 31.4 | 36.7 | 11 | 0 | 97.4 | 130 | 79 | 131 | 2166 |
+| modelscan | 1 | 22 | 25 | 29 | 3.8 | 3.3 | 3.6 | 3.3 | 1 | 0 | 83.1 | 224 | 165 | 270 | 2393 |
+| fickling | 22 | 22 | 25 | 8 | 46.8 | 73.3 | 57.1 | 73.3 | 22 | 0 | 61.0 | 376 | 55 | 650 | 10476 |
+| modelaudit | 29 | 0 | 47 | 1 | 38.2 | 96.7 | 54.7 | 96.7 | 29 | 0 | 98.7 | 10576 | 1571 | 15861 | 207098 |
+
+## detector: findings that are not alarms (files per column)
+
+| column | malicious files | benign files |
+|---|---:|---:|
+| external_critical | 30 | 59 |
+| error | 6 | 0 |
+| coverage_missing | 1 | 0 |
+| load_failed | 12 | 41 |
+| code_object | 0 | 12 |
+
+## tool versions and settings
+
+```
+{
+ "modgate_analyzers": {
+  "picklescan": "1.0.5",
+  "modelscan": "0.8.8",
+  "fickling": "0.1.13",
+  "modelaudit": "0.2.59",
+  "opcode": "1"
+ },
+ "modgate_settings": {
+  "normalize": true,
+  "static_only_needs_dynamic": "REJECT",
+  "sandbox_memory_mb": 2048,
+  "sandbox_timeout_s": 120,
+  "detector_observe_formats": [
+   "pickle",
+   "pytorch_zip"
+  ]
+ },
+ "vanilla": {
+  "picklescan": {
+   "version": "1.0.5",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate/tools/venvs/picklescan/bin/picklescan",
+    "-p",
+    "<file>"
+   ]
+  },
+  "modelscan": {
+   "version": "0.8.8",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate/tools/venvs/modelscan/bin/modelscan",
+    "scan",
+    "-r",
+    "json",
+    "-o",
+    "<report>",
+    "-p",
+    "<file>"
+   ]
+  },
+  "fickling": {
+   "version": "0.1.13",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate/tools/venvs/fickling/bin/fickling",
+    "--check-safety",
+    "--json-output",
+    "<report>",
+    "<file>"
+   ]
+  },
+  "modelaudit": {
+   "version": "0.2.59",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate/tools/venvs/modelaudit/bin/modelaudit",
+    "scan",
+    "--no-cache",
+    "--no-triage",
+    "-f",
+    "json",
+    "-o",
+    "<report>",
+    "<file>"
+   ]
+  }
+ },
+ "sandbox": {
+  "backend": "gvisor",
+  "wrapper": "/usr/local/sbin/modgate-sandbox-run"
+ }
+}
+```
