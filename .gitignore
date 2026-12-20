@@ -9,6 +9,7 @@ data/dev/*
 data/interim/*
 !data/interim/MANIFEST.tsv
 !data/interim/SELECTION.md
+!data/interim/FREEZE.md
 tools/venvs/
 .DS_Store
 *.egg-info/

@@ -158,3 +158,13 @@ def test_looks_like_pickle_never_executes_anything(tmp_path):
     p = tmp_path / "x.txt"
     p.write_bytes(b"cbuiltins\nopen\n(S'" + str(marker).encode() + b"'\nS'w'\ntR.")
     assert formats.looks_like_pickle(p) and not marker.exists()
+
+
+@pytest.mark.parametrize("ext", [".json", ".txt", ".md", ".yaml", ".csv"])
+@pytest.mark.parametrize("payload", [b"cos\nsystem\n(U\x1aecho MODGATE_CANARYtR.",             # protocol 1 opcodes
+                                     b"\x80\x02cos\nsystem\nU\x1aecho MODGATE_CANARY\x85R."],   # protocol 2
+                         ids=["protocol1", "protocol2"])
+def test_protocol1_and_2_canaries_with_text_extension_are_pickles(tmp_path, ext, payload):
+    p = tmp_path / f"notes{ext}"
+    p.write_bytes(payload)
+    assert detect(p).format is Format.PICKLE

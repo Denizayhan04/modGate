@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Preflight for freezing the v1 rules (README: "Ara test seti ve dondurma prosedürü").
 
-    python tools/freeze.py check [--skip-tests]   # read-only; exit 1 if the freeze must not happen yet
-    python tools/freeze.py manifest               # sha256 of every frozen file (for data/interim/FREEZE.md)
+    python tools/freeze.py check [--skip-tests] [--installed-manifest-sha256 HEX]
+                                                  # read-only; exit 1 if the freeze must not happen yet
+                                                  # HEX: sudo sha256sum <rootfs>/opt/modgate-guest/MANIFEST.sha256
+    python tools/freeze.py manifest               # sha256 of every frozen file + environment (for FREEZE.md)
+    python tools/freeze.py verify FREEZE.md [--root DIR]
+                                                  # code under DIR (default: here) must hash as FREEZE.md says
 
 Nothing here edits files, commits, tags or runs the interim set. It never opens ``data/heldout/`` and it
 only checks that interim files exist (it does not read them).
@@ -23,20 +27,73 @@ sys.path.insert(0, str(ROOT / "src"))
 FROZEN = [
     "src/modgate/decide", "src/modgate/static", "src/modgate/sandbox", "src/modgate/convert",
     "src/modgate/formats.py", "src/modgate/signals.py", "src/modgate/bench",
-    "tools/requirements-fickling.txt", "tools/requirements-guest.txt", "tools/requirements-modelaudit.txt",
-    "tools/requirements-modelscan.txt", "tools/requirements-picklescan.txt", "tools/build_guest.sh",
+    "tools/requirements-*.txt", "tools/build_guest.sh", "tools/sandbox",
 ]
+BEGIN, END = "<!-- frozen-files:begin -->", "<!-- frozen-files:end -->"
 POLICY = ROOT / "src/modgate/decide/policy.json"
 FORBIDDEN_RESULT_DATASETS = ("data/interim", "data/heldout")
 
 
-def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def git(*args: str, root: Path = ROOT) -> str:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
 
 
-def frozen_files() -> list[str]:
-    out = git("ls-files", "--", *FROZEN).split("\n")
-    return sorted(p for p in out if p and not p.endswith((".pyc", "CHANGELOG.md")))
+def frozen_files(root: Path = ROOT) -> list[str]:
+    return sorted(p for p in git("ls-files", "--", *FROZEN, root=root).split("\n") if p)
+
+
+def run(cmd: list[str]) -> str:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"unavailable ({type(e).__name__})"
+    return (r.stdout or r.stderr).strip()
+
+
+def verify_manifest_tree(base: Path) -> list[str]:
+    """Check a built guest tree against the manifest build_guest.sh wrote into it; return the problems."""
+    mf = base / "opt/modgate-guest/MANIFEST.sha256"
+    if not mf.is_file():
+        return ["manifest missing"]
+    bad = []
+    for line in mf.read_text().splitlines():
+        digest, _, rel = line.partition("  ")
+        f = base / rel
+        if not f.is_file() or f.is_symlink() and not f.exists() or sha256(f) != digest:
+            bad.append(rel)
+    return bad
+
+
+def environment(installed_override: str | None = None) -> dict:
+    """What runs the rules besides the repo: sandbox binaries, guest tree, interpreter."""
+    sandbox_run = Path("/usr/local/sbin/modgate-sandbox-run")
+    runsc = shutil_which("runsc")
+    build = ROOT / "build/guest"
+    manifest = build / "opt/modgate-guest/MANIFEST.sha256"
+    installed = Path("/var/lib/modgate/rootfs/opt/modgate-guest/MANIFEST.sha256")
+    conf = Path("/etc/modgate/sandbox.conf")
+    guest_py = build / "opt/modgate-guest/guest.py"
+    try:
+        installed_sha = sha256(installed)
+    except OSError:
+        installed_sha = installed_override       # root-only: the value comes from a sudo run by the user
+    return {
+        "runsc_version": run(["runsc", "--version"]).splitlines()[0] if runsc else "missing",
+        "runsc_sha256": sha256(Path(runsc)) if runsc else None,
+        "sandbox_wrapper_installed_sha256": sha256(sandbox_run) if sandbox_run.is_file() else None,
+        "sandbox_wrapper_repo_sha256": sha256(ROOT / "tools/sandbox/modgate-sandbox-run"),
+        "sandbox_conf_sha256": sha256(conf) if conf.is_file() else None,
+        "guest_build_manifest_sha256": sha256(manifest) if manifest.is_file() else None,
+        "guest_installed_manifest_sha256": installed_sha,
+        "guest_py_in_build_sha256": sha256(guest_py) if guest_py.is_file() else None,
+        "guest_py_in_repo_sha256": sha256(ROOT / "src/modgate/sandbox/guest.py"),
+        "python": sys.version.split()[0],
+    }
+
+
+def shutil_which(name: str) -> str | None:
+    import shutil
+    return shutil.which(name)
 
 
 def sha256(path: Path) -> str:
@@ -60,7 +117,7 @@ def latest_dev_bench() -> tuple[Path, dict] | None:
     return best
 
 
-def checks(skip_tests: bool) -> list[tuple[str, bool, str]]:
+def checks(skip_tests: bool, installed: str | None = None) -> list[tuple[str, bool, str]]:
     res: list[tuple[str, bool, str]] = []
 
     def add(name: str, ok: bool, note: str = "") -> None:
@@ -86,9 +143,24 @@ def checks(skip_tests: bool) -> list[tuple[str, bool, str]]:
         failed = json.loads(path.read_text())["sandbox_failed_files"]
         add("dev bench had no sandbox failures", not failed, path.parent.name)
 
-    pins = [p for p in FROZEN if p.startswith("tools/requirements-")]
+    pins = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tools").glob("requirements-*.txt"))
     unhashed = [p for p in pins if "--hash=sha256:" not in (ROOT / p).read_text()]
     add("scanner requirements are hash-pinned", not unhashed, ", ".join(unhashed))
+
+    env = environment(installed)
+    add("sandbox wrapper installed == repo copy",
+        env["sandbox_wrapper_installed_sha256"] == env["sandbox_wrapper_repo_sha256"],
+        "re-run tools/setup_sandbox.sh wrapper")
+    add("guest.py inside the built guest tree == repo copy",
+        env["guest_py_in_build_sha256"] == env["guest_py_in_repo_sha256"], "re-run tools/build_guest.sh")
+    problems = verify_manifest_tree(ROOT / "build/guest")
+    add("built guest tree matches its own manifest", not problems, ", ".join(problems[:3]))
+    inst = env["guest_installed_manifest_sha256"]
+    add("installed guest rootfs manifest == built manifest",
+        inst is not None and inst == env["guest_build_manifest_sha256"],
+        "root-only, not verified: run  sudo sha256sum /var/lib/modgate/rootfs/opt/modgate-guest/MANIFEST.sha256  "
+        "and pass the hash with --installed-manifest-sha256" if inst is None
+        else "re-run tools/setup_sandbox.sh rootfs")
 
     manifest = ROOT / "data/interim/MANIFEST.tsv"
     with open(manifest, encoding="utf-8", newline="") as f:
@@ -116,16 +188,39 @@ def checks(skip_tests: bool) -> list[tuple[str, bool, str]]:
     return res
 
 
+def verify(freeze_md: Path, root: Path) -> int:
+    """Hash the frozen files under ``root`` and compare with the list recorded in ``freeze_md``."""
+    text = freeze_md.read_text()
+    block = text[text.index(BEGIN) + len(BEGIN):text.index(END)]
+    recorded = {rel: d for d, _, rel in (ln.partition("  ") for ln in block.strip().splitlines())}
+    actual = {rel: sha256(root / rel) if (root / rel).is_file() else None for rel in frozen_files(root)}
+    problems = [f"changed: {r}" for r in recorded if actual.get(r) != recorded[r] and r in actual]
+    problems += [f"missing from tree: {r}" for r in recorded if r not in actual]
+    problems += [f"not recorded: {r}" for r in actual if r not in recorded]
+    for p in problems:
+        print(p)
+    verdict = "IDENTICAL" if not problems else "MISMATCH"
+    print(f"{len(recorded)} recorded, {len(actual)} found under {root}: {verdict}")
+    return 1 if problems else 0
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "check"
     if cmd == "manifest":
+        print(BEGIN)
         for rel in frozen_files():
             print(f"{sha256(ROOT / rel)}  {rel}")
+        print(END)
+        inst = argv[argv.index("--installed-manifest-sha256") + 1] if "--installed-manifest-sha256" in argv else None
+        print("\n```json\n" + json.dumps(environment(inst), indent=2) + "\n```")
         return 0
+    if cmd == "verify":
+        return verify(Path(argv[1]), Path(argv[argv.index("--root") + 1]) if "--root" in argv else ROOT)
     if cmd != "check":
         print(__doc__)
         return 2
-    results = checks("--skip-tests" in argv)
+    inst = argv[argv.index("--installed-manifest-sha256") + 1] if "--installed-manifest-sha256" in argv else None
+    results = checks("--skip-tests" in argv, inst)
     for name, ok, note in results:
         print(f"[{'ok' if ok else 'FAIL'}] {name}" + (f"  ({note})" if note else ""))
     bad = [n for n, ok, _ in results if not ok]
