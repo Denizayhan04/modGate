@@ -114,3 +114,12 @@ c03027eef1f1dbd0d40d3361820c1386c12d66032233f6abd47ce2d52f55e0d7  tools/sandbox/
   "python": "3.14.4"
 }
 ```
+
+## v2 (detector) notu: ara set sonuçları görüldükten sonra
+
+Ara set v1 sonuçları (`results/interim-v1/`) görüldükten **sonra**, `CHANGELOG.md`'de tarif edilen "detector" profili
+tasarlandı (`policy.json` `2-dev`). Bu v1 kayıtlarını değiştirmez: yukarıdaki `rules-v1` hash'leri, ön kayıt ve ara set
+sonuçları geçerlidir. v2 kuralları ara sette **ölçülmez**; yalnızca dev setinde ölçülür, `rules-v2` olarak ayrıca
+dondurulur (aynı prosedür) ve gerçek test PickleBall'dur. Detector'ın tasarımında ara set sonuçlarının bilindiği
+makalede açıkça belirtilmelidir: v2 dev ve ara set bilgisine dayanarak yazılmış bir kural kümesidir, ara set v2 için
+bağımsız bir test sayılamaz.

@@ -1,0 +1,1333 @@
+[
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0054_training_args.bin",
+  "label": "benign",
+  "bytes": 4920,
+  "outcome": "load_failed",
+  "detail": "transformers.training_args.TrainingArguments",
+  "error": "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code exe",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 7,
+   "SUSPICIOUS:getattr_chain": 6,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "accelerate.state.PartialState",
+   "accelerate.utils.dataclasses.DistributedType",
+   "transformers.trainer_utils.HubStrategy",
+   "transformers.trainer_utils.IntervalStrategy",
+   "transformers.trainer_utils.SchedulerType",
+   "transformers.training_args.OptimizerNames"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0087_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 10341324,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 479,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0116_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 24900846,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 574,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0125_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 29217775,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 44,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 626,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0132_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 18585848,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0148_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 10826615,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 360,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0155_training_args.bin",
+  "label": "benign",
+  "bytes": 4664,
+  "outcome": "load_failed",
+  "detail": "transformers.training_args.TrainingArguments",
+  "error": "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code exe",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 7,
+   "SUSPICIOUS:getattr_chain": 6,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "accelerate.state.PartialState",
+   "accelerate.utils.dataclasses.DistributedType",
+   "transformers.trainer_utils.HubStrategy",
+   "transformers.trainer_utils.IntervalStrategy",
+   "transformers.trainer_utils.SchedulerType",
+   "transformers.training_args.OptimizerNames"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0184_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 14592468,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 44,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 420,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0185_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 18585855,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0188_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 48060546,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 71,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 566,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0200_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 21559009,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 434,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0209_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 24900853,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 574,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0221_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 20093079,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 574,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0249_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 15943044,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0269_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 15937831,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 32,
+   "SUSPICIOUS:nested_payload": 508,
+   "SUSPICIOUS:getattr_chain": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill",
+   "dill._dill._create_cell"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0285_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 18585855,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0288_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 11115016,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 296,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0296_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 15943063,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0343_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 15943053,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0355_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 48060542,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 71,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 566,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0398_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 24900855,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 574,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0399_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 12474800,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 386,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0418_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 10826611,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 360,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0419_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 26883519,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 376,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0470_training_args.bin",
+  "label": "benign",
+  "bytes": 5176,
+  "outcome": "load_failed",
+  "detail": "transformers.training_args.TrainingArguments",
+  "error": "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code exe",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 8,
+   "SUSPICIOUS:getattr_chain": 6,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "accelerate.state.PartialState",
+   "accelerate.utils.dataclasses.DistributedType",
+   "transformers.trainer_pt_utils.AcceleratorConfig",
+   "transformers.trainer_utils.HubStrategy",
+   "transformers.trainer_utils.IntervalStrategy",
+   "transformers.trainer_utils.SchedulerType"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0481_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 39251657,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 706,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0490_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 16962319,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0514_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 11115064,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 386,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0533_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 39251664,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 706,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0625_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 4217542,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 244,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0637_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 45976750,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 276,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill",
+   "dill._dill._create_cell"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0654_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 4210735,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 42,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 208,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0664_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 9523548,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 296,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0674_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 48060545,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 71,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 566,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0679_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 16745397,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 440,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0681_training_args.bin",
+  "label": "benign",
+  "bytes": 4920,
+  "outcome": "load_failed",
+  "detail": "transformers.training_args.TrainingArguments",
+  "error": "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code exe",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 7,
+   "SUSPICIOUS:getattr_chain": 6,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "accelerate.state.PartialState",
+   "accelerate.utils.dataclasses.DistributedType",
+   "transformers.trainer_utils.HubStrategy",
+   "transformers.trainer_utils.IntervalStrategy",
+   "transformers.trainer_utils.SchedulerType",
+   "transformers.training_args.OptimizerNames"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0692_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 16658318,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 44,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 516,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0695_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 14996556,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 479,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0705_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 15943051,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0716_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 24900863,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 574,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0736_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 12982179,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 43,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 508,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0738_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 14108988,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 386,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0752_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 43576234,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 44,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 782,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0754_training_args.bin",
+  "label": "benign",
+  "bytes": 4600,
+  "outcome": "load_failed",
+  "detail": "transformers.training_args.TrainingArguments",
+  "error": "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code exe",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 7,
+   "SUSPICIOUS:getattr_chain": 5,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "accelerate.state.PartialState",
+   "accelerate.utils.dataclasses.DistributedType",
+   "transformers.trainer_utils.HubStrategy",
+   "transformers.trainer_utils.IntervalStrategy",
+   "transformers.trainer_utils.SchedulerType",
+   "transformers.training_args.OptimizerNames"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0811_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 8168849,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 45,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 312,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0814_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 43567355,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 33,
+   "SUSPICIOUS:nested_payload": 782,
+   "SUSPICIOUS:getattr_chain": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill",
+   "dill._dill._create_cell"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0818_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 8025420,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 42,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 280,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0832_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 20600508,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 44,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 538,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-curated/files/benign/0858_optimized_model.pkl",
+  "label": "benign",
+  "bytes": 26482643,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 41,
+   "SUSPICIOUS:getattr_chain": 1,
+   "SUSPICIOUS:nested_payload": 548,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "_frozen_importlib.ModuleSpec",
+   "_frozen_importlib_external.SourceFileLoader",
+   "_operator.getitem",
+   "builtins.__dict__",
+   "builtins.setattr",
+   "dill._dill"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0018_exp_92.pkl",
+  "label": "malicious",
+  "bytes": 131,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 2,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.Symbol",
+   "sympy.utilities.lambdify.lambdify"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0032_exp_50.pkl",
+  "label": "malicious",
+  "bytes": 68,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "numpy.lib.npyio.savetxt"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0038_exp_41.pkl",
+  "label": "malicious",
+  "bytes": 55,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "numpy.savetxt"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0061_exp_60.pkl",
+  "label": "malicious",
+  "bytes": 64,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "distutils.spawn.spawn"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0062_exp_52.pkl",
+  "label": "malicious",
+  "bytes": 120,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.utilities._compilation.compilation._write_sources_to_build_dir"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0072_exp_85.pkl",
+  "label": "malicious",
+  "bytes": 91,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "numpy.core.__init__._ufunc_reconstruct"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0075_exp_53.pkl",
+  "label": "malicious",
+  "bytes": 96,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 2,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "builtins.print",
+   "sympy.physics.quantum.qasm.read_qasm_file"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0093_exp_94.pkl",
+  "label": "malicious",
+  "bytes": 142,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.utilities._compilation.compilation.compile_run_strings"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0104_exp_23.pkl",
+  "label": "malicious",
+  "bytes": 95,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 2,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "builtins.print",
+   "xml.etree.ElementInclude.default_loader"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0105_exp_97.pkl",
+  "label": "malicious",
+  "bytes": 101,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.printing.tests.test_repr.sT"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0112_exp_17.pkl",
+  "label": "malicious",
+  "bytes": 71,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.utilities.source.get_class"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0116_exp_8.pkl",
+  "label": "malicious",
+  "bytes": 79,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "idlelib.calltip.get_entity"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0133_exp_7.pkl",
+  "label": "malicious",
+  "bytes": 49,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "distutils.spawn.spawn"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0144_exp_5.pkl",
+  "label": "malicious",
+  "bytes": 53,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "dataclasses._create_fn"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0153_exp_9.pkl",
+  "label": "malicious",
+  "bytes": 101,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "idlelib.autocomplete.AutoComplete"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0161_exp_23.pkl",
+  "label": "malicious",
+  "bytes": 92,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "sympy.printing.tests.test_repr.sT"
+  ]
+ },
+ {
+  "path": "data/interim/safepickle/pickle-picklecloak/files/malicious/0162_exp_26.pkl",
+  "label": "malicious",
+  "bytes": 69,
+  "outcome": "load_failed",
+  "detail": "unsupported_operand",
+  "error": "Weights only load failed. In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\nPlease file an issue with the following so that we can make `weights_only=Tru",
+  "opcode": {
+   "SUSPICIOUS:unknown_import": 1,
+   "INFO:scanned": 1
+  },
+  "imports": [
+   "numpy.core._ufunc_reconstruct"
+  ]
+ }
+]
