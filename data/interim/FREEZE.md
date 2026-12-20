@@ -46,4 +46,71 @@ parçası değildir.
 
 ## Dondurulan kod ve ortam
 
-(Dondurma commit'inden sonra eklenir.)
+Dondurma commit'i: `3ac47f06ed18d8ae30d440ebbccb9d8632636aac` (`policy.json`: `version: "1"`, `frozen: true`; yalnızca
+bu dosya değişti). Etiket: `rules-v1` (annotated), aynı commit'i gösterir. Bu dosyanın ön kayıt bölümü
+`2704f76` commit'inde, dondurmadan önce yazılmıştır. Son dev ölçümü: `bench-results/dev-run5` (git `ba8c4d7`, kural dosyaları
+dondurma commit'iyle aynı); `python tools/freeze.py check` tüm maddelerde geçti (516 test, ruff temiz).
+
+Donan dosyaların SHA-256'sı (`python tools/freeze.py manifest`), ara set koşusundan önce `python tools/freeze.py verify
+data/interim/FREEZE.md --root <worktree>` ile koşan kodla karşılaştırılır. Kapsam: `src/modgate/{decide,static,sandbox,convert,bench}`,
+`formats.py`, `signals.py`, `tools/requirements-*.txt`, `tools/build_guest.sh`, `tools/sandbox/`.
+
+<!-- frozen-files:begin -->
+bac8d71565c6f99c873c4457f3b44805c46faa25c847180e05464d994f63e220  src/modgate/bench/__init__.py
+b510eb2bc528822f06cf783422da9a2e3776aa598c281b36de2783a12ab62b72  src/modgate/bench/metrics.py
+0f24b24d0c52e472a029ad6410bb341d16645a56e3b9f0d0a291c3e959a32091  src/modgate/convert/__init__.py
+ca7267cd84e80b6458aa2eaa0760bb20994e6c63f0549fd52bd12721692e382c  src/modgate/decide/__init__.py
+b78f67abb6f5a28294a6270b39d7c0e3a0ed9bf8a7181ec400da920800b3a8f6  src/modgate/decide/engine.py
+94bb57758b7e161005b998fa3be2f7306c20dd045ce1b562f0d5ff3c7f6db87b  src/modgate/decide/policy.json
+b664e4b1432fe3fd23b755918b4be6bdff632a10450c465de50a379d6989a235  src/modgate/decide/policy.py
+87b4f2e8fb33b021b8298be6161e313cc3f27efdf57880960fcc0c70847dad05  src/modgate/formats.py
+ed98fe59f344e3d85b97a743dfab2e177af3f5aa1f8df7734048e7e1dc4b2fe8  src/modgate/sandbox/__init__.py
+58b95e257b14f8d81f7824b1691293a42d7c75261252377c9426613a79133b3f  src/modgate/sandbox/base.py
+f49dd2a85d55173c636dc80b7cf5f3e1b35a545a3e66468779c16c318a0d097d  src/modgate/sandbox/guest.py
+892f3cde43f06d4ccd711f64a62fcbf16cf1a9b78c84a5e8539c6052f6c345d3  src/modgate/sandbox/gvisor.py
+3a140e5971f7c27a357468659e596470f43d5428826b3e9963b57f619ea982fd  src/modgate/sandbox/rules.py
+852567b0ca12add4be892d1dedb1fd7eb5ce79c6f4d209e6ee50741513a1b8b3  src/modgate/sandbox/stage.py
+66004f8b3ec1360de8769b5e217f1cec60d69c593fcf556f1b1cbdc91da63820  src/modgate/sandbox/strace.py
+f0343a701a38794a4f237e5873503e9179ab37ad58f353a4cae1115ad7d2c97f  src/modgate/signals.py
+422946e5677977abee039a2de655cd0b4299683e8da28434123389f60d66c573  src/modgate/static/__init__.py
+1f1b5171dbf8f459aeb68122ecfd72ab72d42fdc8b630554fa8bfe1b664fe7b8  src/modgate/static/allowlist.py
+08737f7b2f45a6b2729731d2d989e9c80cda48a849ecc5bbda1d7c3933ecab8a  src/modgate/static/allowlists/CHANGELOG.md
+81e61b1be4a900648517d400bc67f4b1b522a5ca60fe7bb76f3df7e43a32c7e4  src/modgate/static/allowlists/numpy.json
+ef6b5ab6135fa3aebd168691fd8961a1559f426215f7709080ead904dae10084  src/modgate/static/allowlists/stdlib.json
+86c6a3f0b26695024be5b6a792945e03a2cc4036b0f8d7e7a33ec1f7710e7b67  src/modgate/static/allowlists/torch.json
+10303a3f34a302b618602c9a003010c99cf1f72b96c828724ad8e0de9b0bf9df  src/modgate/static/applicability.json
+40bebca7df3002ca5b62692a9ecad0d47f6b3307ab6cac5e42c600c5a587d888  src/modgate/static/applicability.py
+be6f90c7bebc44bc014def6e98e11d2a9e083305766998cd18e71ae9befad8e7  src/modgate/static/base.py
+9518027bed05a8a6e01eb5a2a8969295af0fb8f3b843a8f7d1dfe07077d30ba1  src/modgate/static/denylist.py
+a09a24d66365e64409104b6ab2fef1ddec3972adb9b054c802b137ca22baa3d1  src/modgate/static/external.py
+2855ca2cb33ccb6b03da523cf5efbd6ba53608470bcfeb193aecc3cc5695837b  src/modgate/static/fickling.py
+4ee256a49ee690cf1450638bbaa495b1c79d43c441cb07db6cbd578adde15276  src/modgate/static/modelaudit.py
+80d59349e31cdabdcc163495c66c335fbbf9a3516ffd506e91bc50fa48b21c30  src/modgate/static/modelscan.py
+1d88507f0904bee9d663892905928fad3ccc4886f10e6e0da494b71d0abd989f  src/modgate/static/normalize.py
+bb84ebdb6b4c4edd60d60b347a5f3ddf6373b15c0706ac0cdf8e1b4b7b8e1904  src/modgate/static/opcode.py
+2e7c750e98fb5218bdf6cdc5c5f52ca8ca4a22113687958c0decbe9d36e63564  src/modgate/static/picklescan.py
+1bb0de4e943f4481584d04e03e1d71ca987a6701669c63872bc8cf3da998f8cd  src/modgate/static/runner.py
+f45f135646cde1ca2072076bf4ee2628327d32038c073ec97a845055f79facde  tools/build_guest.sh
+87b543b5e3fb5657c816535941c71cf513bc80634b8fcf063d5708592c1aea79  tools/requirements-fickling.txt
+12ae158efa7194a1b4e93a5da3d8c786c5ad36006705c0792fa8746f0226aa9c  tools/requirements-guest.txt
+0ff4ccc0be5944511c19bb823b7c1542560031adab77a36399d47c1410bfe19e  tools/requirements-model-signing.txt
+a1ef4d0ee0b909afc5c9ff54325fd813eae4630c0a1c73753a2e6c8c9715221c  tools/requirements-modelaudit.txt
+e7d6866f89ee340ad4d839419fba60371bc246eb223f20e337263f273fcc8ecb  tools/requirements-modelscan.txt
+42c6fd85ccbee5dfbf9bf65551571f164ae38b11f76a42cd4894f6d430bb149e  tools/requirements-picklescan.txt
+c03027eef1f1dbd0d40d3361820c1386c12d66032233f6abd47ce2d52f55e0d7  tools/sandbox/modgate-sandbox-run
+<!-- frozen-files:end -->
+
+```json
+{
+  "runsc_version": "runsc version release-20261207.4",
+  "runsc_sha256": "22d81b723a1be7c99c40fb0a569f981f85159d6d4e57d1d41bca8e5206d9a8c4",
+  "sandbox_wrapper_installed_sha256": "c03027eef1f1dbd0d40d3361820c1386c12d66032233f6abd47ce2d52f55e0d7",
+  "sandbox_wrapper_repo_sha256": "c03027eef1f1dbd0d40d3361820c1386c12d66032233f6abd47ce2d52f55e0d7",
+  "sandbox_conf_sha256": "539ad32b0bc20bb02c680c357028eacbc2eed2080cfc3f45b8a3a385d2a1ce67",
+  "guest_build_manifest_sha256": "67afef2e6d0552c57aa7bc13ebdc987c8c320924257449fda1e9fc681bd5599e",
+  "guest_installed_manifest_sha256": "67afef2e6d0552c57aa7bc13ebdc987c8c320924257449fda1e9fc681bd5599e",
+  "guest_py_in_build_sha256": "f49dd2a85d55173c636dc80b7cf5f3e1b35a545a3e66468779c16c318a0d097d",
+  "guest_py_in_repo_sha256": "f49dd2a85d55173c636dc80b7cf5f3e1b35a545a3e66468779c16c318a0d097d",
+  "python": "3.14.4"
+}
+```
