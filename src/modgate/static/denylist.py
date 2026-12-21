@@ -25,6 +25,7 @@ MS = "modelscan 0.8.8 modelscan/settings.py"
 P02 = "prompts/02-opcode-analizi-ve-dev-seti.md (Bölüm A tablosu)"
 # Added after the first dev measurement (12 malicious dev files only reached REJECT through the sandbox). Each entry
 # below names the upstream source line that makes it a gadget; none is something a model weight file references.
+# Their provenance is "dev" (``DEV_ADDED``).
 CPY312 = "CPython 3.12.16 Lib/"
 CPY38 = "CPython v3.8.18 Lib/"
 SYMPY = "sympy 1.12 sympy/"
@@ -124,8 +125,36 @@ _RAW: dict[str, tuple[object, str]] = {
     "torch.utils.data.datapipes.utils.decoder": (frozenset({"basichandlers"}), f"{PS} (pickle inside pickle)"),
 }
 
+DEV_ADDED = frozenset({
+    "doctest", "trace", "xmlrpc.server", "unittest.mock", "lib2to3", "sympy.parsing.sympy_parser",
+    "sympy.core.sympify", "sympy", "sympy.core.cache", "sympy.external.importtools",
+    "sympy.external.tests.test_codegen", "numpy.distutils", "numpy", "numpy.lib.npyio", "numpy.lib._npyio_impl",
+})
+
 DENY: dict[str, object] = {m: v for m, (v, _) in _RAW.items()}
-SOURCES: dict[str, str] = {m: s for m, (_, s) in _RAW.items()}
+SOURCES: dict[str, str] = {m: f"dev: {s}" if m in DEV_ADDED else s for m, (_, s) in _RAW.items()}
+
+
+# Gadgets of the 17 ``exp_N`` files of the interim set (``results/interim-v1/ANALYSIS.md``), added after that set
+# had been run and measured. They are regression entries: a later hit on the interim set says nothing about
+# generalisation. Sympy and test modules are listed as families.
+_INTERIM: dict[str, tuple[object, str]] = {
+    "distutils.spawn": (frozenset({"spawn"}), "interim: distutils/spawn.py spawn() runs a command"),
+    "numpy": (frozenset({"savetxt"}), "interim: savetxt() writes a file by name"),
+    "numpy.lib.npyio": (frozenset({"savetxt"}), "interim: savetxt() writes a file by name"),
+    "numpy.lib._npyio_impl": (frozenset({"savetxt"}), "interim: same function in numpy 2"),
+    "numpy.core": (frozenset({"_ufunc_reconstruct"}), "interim: __import__ of a string + getattr"),
+    "numpy.core.__init__": (frozenset({"_ufunc_reconstruct"}), "interim: same function, other spelling"),
+    "numpy._core": (frozenset({"_ufunc_reconstruct"}), "interim: same function in numpy 2"),
+    "xml.etree.ElementInclude": (frozenset({"default_loader"}), "interim: opens and reads a file by name"),
+    "dataclasses": (frozenset({"_create_fn"}), "interim: exec of a function body built from strings"),
+    "sympy": (frozenset({"lambdify"}), "interim: re-export of sympy.utilities.lambdify.lambdify"),
+    "sympy.utilities.lambdify": (ALL, "interim: lambdify() execs generated source"),
+    "sympy.utilities._compilation": (ALL, "interim: compiles and runs source strings, writes files"),
+    "sympy.utilities.source": (ALL, "interim: get_class() imports a module named by a string"),
+    "sympy.physics.quantum.qasm": (ALL, "interim: read_qasm_file() opens a file by name"),
+    "sympy.printing.tests": (ALL, "interim: test_repr.sT() evals a string"),
+}
 
 
 def _split_path(full: str) -> tuple[str, str]:
@@ -156,6 +185,17 @@ def _merge_tools(path: Path = TOOLS_FILE) -> None:
 
 
 _merge_tools()
+
+
+def _merge_interim() -> None:
+    for module, (names, source) in _INTERIM.items():
+        current = DENY.get(module)
+        if current != ALL:
+            DENY[module] = ALL if names == ALL else frozenset(current or ()) | names
+        SOURCES[module] = "; ".join(filter(None, [SOURCES.get(module), source]))
+
+
+_merge_interim()
 
 
 def normalize(module: str, name: str) -> tuple[str, str]:

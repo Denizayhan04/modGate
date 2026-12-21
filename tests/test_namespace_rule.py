@@ -37,7 +37,7 @@ def test_unlisted_stdlib_and_numpy_names_are_critical(tmp_path, module, name, ns
     assert (hit.kind, hit.severity, hit.evidence["namespace"]) == ("unlisted_core_import", Severity.CRITICAL, ns)
 
 
-OUTSIDE = [("sympy.utilities.lambdify", "lambdify"), ("torch.nn.modules.linear", "Linear"),
+OUTSIDE = [("sympy.core.symbol", "Symbol"), ("torch.nn.modules.linear", "Linear"),
            ("sklearn.tree._tree", "Tree"), ("transformers.training_args", "TrainingArguments")]
 
 
