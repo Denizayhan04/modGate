@@ -258,3 +258,25 @@ def test_cli_scan_refuses_rejected_intake(gate, tmp_path, capsys):
     assert main(["--store", str(store.root), "reject", iid, "--reason", "test"]) == 0
     assert main(["--store", str(store.root), "scan", iid]) == 1
     assert "REJECTED" in capsys.readouterr().err
+
+
+def test_normalization_links_inside_the_store_and_never_copies(gate, tmp_path, monkeypatch):
+    """A copy into the system temp directory (a small tmpfs) made every analyzer fail on multi-GB models."""
+    store, reg, audit = gate
+    iid = _make(gate, tmp_path, {"weights.bin": make_torch_zip})
+    original = store.files_dir(iid) / "weights.bin"
+    seen = []
+
+    class Where(FakeAnalyzer):
+        def analyze(self, path, *, rel=None, fmt=None):
+            seen.append((path.name, path.is_relative_to(store.staging), path.samefile(original)))
+            return super().analyze(path, rel=rel, fmt=fmt)
+
+    def no_copy(*a, **kw):
+        raise AssertionError("the model was copied instead of linked")
+
+    monkeypatch.setattr("modgate.static.normalize.shutil.copyfile", no_copy)
+    res = scan(store, reg, audit, iid, analyzers=[Where()])
+    assert seen == [("weights.pt", True, True)]
+    assert not [s for s in res.signals if s.severity is Severity.ERROR]
+    assert list(store.staging.iterdir()) == []

@@ -145,7 +145,7 @@ def scan(store: Store, registry: Registry, audit: AuditLog, intake_id: str,
                 continue
             scanned_path = rel
             try:
-                with normalized(base / rel, fmt, enabled=normalize) as target:
+                with normalized(base / rel, fmt, enabled=normalize, workdir=store.staging) as target:
                     changed = target.name != Path(rel).name
                     if changed:
                         scanned_path = (Path(rel).parent / target.name).as_posix()

@@ -59,13 +59,16 @@ def normalized_name(name: str, fmt: str | None, legacy_torch: bool = False) -> s
 
 
 @contextmanager
-def normalized(path: Path, fmt: str | None, enabled: bool = True) -> Iterator[Path]:
-    """Yield ``path`` itself, or a temporary link/copy carrying the canonical suffix."""
+def normalized(path: Path, fmt: str | None, enabled: bool = True, workdir: Path | None = None) -> Iterator[Path]:
+    """Yield ``path`` itself, or a temporary link/copy carrying the canonical suffix.
+
+    ``workdir`` should be on the same filesystem as ``path`` (the store's staging directory): the system temp
+    directory is often a small tmpfs, where the link is impossible and a copy of a large model does not fit."""
     name = normalized_name(path.name, fmt, is_legacy_torch(path)) if enabled else path.name
     if name == path.name:
         yield path
         return
-    with tempfile.TemporaryDirectory(prefix="modgate-norm-") as td:
+    with tempfile.TemporaryDirectory(prefix="modgate-norm-", dir=workdir) as td:
         dst = Path(td) / name
         try:
             os.link(path, dst)
