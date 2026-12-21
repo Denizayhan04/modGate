@@ -146,6 +146,12 @@ PickleBall değerlendirme seti (`/data/heldout/pickleball`). Yapı, veri setinin
 Koşu altyapı hatasıyla (disk, güç, sandbox kurulumu) sonuç üretmeden kesilirse neden kayda geçirilip aynı etiket ve
 kodla baştan başlanabilir. Sandbox belleği 2048 MB, sandbox zaman aşımı 120 s.
 
+**Ortam notu (dondurmadan sonra, PickleBall koşusundan önce eklendi; kuralları değiştirmez).** Koşu bir `systemd-run`
+sistem servisi olarak, kullanıcı `deniz` ile, `MemoryMax=5G` ve `OOMPolicy=continue` ile başlatılır (makinede işletim
+sisteminin gördüğü bellek 7,2 GiB; `systemd-oomd` bir deneme koşusunda uygulamayla birlikte bench'i kapattı). Sınır
+bench ve tarayıcı süreçlerini kapsar; sandbox kendi cgroup'unda 2048 MB ile çalışır. Sınır yüzünden ölen bir tarayıcı
+süreci sonuçta `error` olarak görünür.
+
 ### Ne raporlanacak
 
 1. **Ana satır: `modgate:detector`, `namespace_rule` kapalı.** Gerekçe (geliştirme ölçümü): kural açıkken dev'de yeni
