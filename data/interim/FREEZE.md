@@ -152,6 +152,19 @@ sisteminin gördüğü bellek 7,2 GiB; `systemd-oomd` bir deneme koşusunda uygu
 bench ve tarayıcı süreçlerini kapsar; sandbox kendi cgroup'unda 2048 MB ile çalışır. Sınır yüzünden ölen bir tarayıcı
 süreci sonuçta `error` olarak görünür.
 
+**Manifest notu (2026-12-21, PickleBall koşusundan önce; seçim kuralını ve karar kurallarını değiştirmez).**
+
+- Zararlı 84 (beklenen 84), 67 farklı SHA-256. Benign **268** (beklenen yaklaşık 252), 247 farklı SHA-256. İki etiket
+  arasında ortak SHA-256 yok. Toplam 163,24 GiB.
+- Benign kalıpları değiştirilmez, 268 dosyanın tamamı koşulur. 16 dosyalık farkın nedeni belirlenmedi. Adlarına göre
+  8 dosya `openvino_model*.bin` (pickle olmayabilir; içerik incelenmedi). Kıyas tablolarındaki sayılar 252 benign
+  üzerinden olduğundan FP ve F1 birebir aynı küme üzerinde değildir.
+- Dev setiyle aynı SHA-256: 8 dosya (3 zararlı, 5 benign); ara setle 0. Birincil sonuç tam set üzerindedir, bu 8 dosya
+  çıkarılmış tablo ayrıca verilir.
+- Aynı SHA-256'lı dosyalar ayrı satır olarak sayılır (birim: dosya = model).
+- `data/pickleball/MANIFEST.tsv` SHA-256: `d530ec9ced6a1eb8f4aec07847661e738d9a6f5359ce8321de9ee1347cb3dbc3`;
+  `overlap.tsv`: `b10a9dcc5b7be6094fcb785c5964a37cb537c35a994d06b30fffa742bb13dc57`.
+
 ### Ne raporlanacak
 
 1. **Ana satır: `modgate:detector`, `namespace_rule` kapalı.** Gerekçe (geliştirme ölçümü): kural açıkken dev'de yeni
