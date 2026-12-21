@@ -64,3 +64,13 @@ def test_unreadable_installed_guest_manifest_is_not_taken_as_ok():
     res = {n: ok for n, ok, _ in mod.checks(skip_tests=True)}
     name = "installed guest rootfs manifest == built manifest"
     assert res[name] is False or mod.environment()["guest_installed_manifest_sha256"] is not None
+
+
+def test_any_unfrozen_dev_version_passes_the_policy_check(tmp_path, monkeypatch):
+    mod = load()
+    policy = tmp_path / "policy.json"
+    monkeypatch.setattr(mod, "POLICY", policy)
+    for version, frozen, expected in (("2-dev", False, True), ("2", False, False), ("2-dev", True, False)):
+        policy.write_text(f'{{"version": "{version}", "frozen": {str(frozen).lower()}}}')
+        (ok,) = [ok for name, ok, _ in mod.checks(skip_tests=True) if name.startswith("policy is still")]
+        assert ok is expected, version

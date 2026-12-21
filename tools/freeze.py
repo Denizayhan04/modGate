@@ -126,7 +126,7 @@ def checks(skip_tests: bool, installed: str | None = None) -> list[tuple[str, bo
     status = git("status", "--porcelain").strip()
     add("working tree clean", not status, status.replace("\n", "; ")[:200])
     policy = json.loads(POLICY.read_text())
-    add("policy is still the unfrozen dev version", policy["frozen"] is False and policy["version"] == "1-dev",
+    add("policy is still the unfrozen dev version", policy["frozen"] is False and policy["version"].endswith("-dev"),
         f"version={policy['version']} frozen={policy['frozen']}")
 
     bench = latest_dev_bench()
