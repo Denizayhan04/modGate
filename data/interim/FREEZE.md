@@ -126,18 +126,63 @@ ikisinde de ölçülmüştür; hiçbiri v2 için bağımsız test değildir. Mak
 
 Bu bölüm PickleBall koşusundan ve `rules-v2` dondurmasından önce yazılmıştır; sonuçlara göre değiştirilmez.
 
-Koşu: `modgate bench --dataset data/heldout --sandbox --final`, `rules-v2` etiketinden açılan ayrı worktree'den,
-**bir kez**, kullanıcı açıkça istediğinde. Sonuçlar `results/pickleball-v2/` altına kaydedilir.
+### Veri
+
+PickleBall değerlendirme seti (`/data/heldout/pickleball`). Yapı, veri setinin `evaluation/README.md` ve
+`evaluation/enforcement/load_all.py` dosyalarından alınmıştır; veri dosyaları açılmamıştır.
+
+- Zararlı: `malicious.tar.gz` kendi klasörüne açılır; kökteki `model-list.txt` satırları (beklenen 84).
+- Benign: `benign.tar.gz.part*` birleştirilip kendi klasörüne açılır; kök özyinelemeli taranır, kalıplar `*.bin`,
+  `*.pkl`, `*pt`, `*pth`; adı `training_args.bin` veya `tfevents.bin` olanlar hariç (beklenen yaklaşık 252).
+- Manifest `tools/make_pickleball_manifest.py` ile üretilir (yalnızca yol ve SHA-256). Araçlara yalnızca bu dosyalar
+  verilir. Sayılar 84 / 252'den farklıysa fark koşudan **önce** buraya not edilir.
+- Dev ve ara setle aynı SHA-256'ya sahip dosyalar `overlap.tsv`'ye yazılır. Birincil sonuç tam set üzerindedir;
+  çakışma varsa sayısı ve çakışanlar çıkarılmış tablo ayrıca verilir.
+
+### Koşu
+
+`rules-v2` etiketinden açılan ayrı worktree'den, **bir kez**, kullanıcı "koş" dediğinde:
+`modgate bench --dataset <manifest dizini> --sandbox --final`. Sonuçlar `results/pickleball-v2/` altına kaydedilir.
+Koşu altyapı hatasıyla (disk, güç, sandbox kurulumu) sonuç üretmeden kesilirse neden kayda geçirilip aynı etiket ve
+kodla baştan başlanabilir. Sandbox belleği 2048 MB, sandbox zaman aşımı 120 s.
+
+### Ne raporlanacak
 
 1. **Ana satır: `modgate:detector`, `namespace_rule` kapalı.** Gerekçe (geliştirme ölçümü): kural açıkken dev'de yeni
-   yakalama yokken 10 yeni FP; ara sette 17 gadget eklenmeden önce +7 TP karşılığında 44 FP.
+   yakalama yokken 10 yeni FP; ara sette 17 gadget eklenmeden önce +7 TP karşılığında 44 FP (precision %100 → %56,9).
 2. **İkincil satırlar:** `modgate:detector+ns` (kural açık), `detector-static`, `detector+ns-static`,
    `detector-dynamic`, `gate`, `gate-static`, dört vanilla tarayıcı. Hiçbiri sonradan ana satır yapılmaz.
-3. **Düzey:** birincil tablo model düzeyi, yanında dosya düzeyi. Manifestteki `model` eşlemesi koşudan önce, veri
-   içeriği taranmadan yazılır.
-4. **Tablolar ve sütunlar** `results/dev-v2-run3/results.md` biçimindedir (TP, TN, FP, FN, P, R, F1, R(detect), Coverage,
-   süreler; alarm olmayan bulgular tablosu, `resource_limit` dahil). Sandbox belleği 2048 MB, zaman aşımı 120 s.
+3. **Birim: dosya = model** (manifestte `model` sütunu yoktur; dosya ve model tabloları aynıdır).
+4. **Ana metrik F1.** Yanında P, R, FP, FN ve `resource_limit` sayısı. Detector'da hata, zaman aşımı ve kaynak sınırı
+   alarm değildir (zararlı bir dosyada FN olarak görünür); `error`, `coverage_missing`, `load_failed` sütunları da verilir.
 5. Koşu öncesi manifestte yazılmayan etiket itirazları tablolara girmez; yalnızca metinde kanıtıyla not edilir.
 
+### Kıyas noktaları
+
+Aşağıdaki değerler yayınlardan aktarılmıştır; bu projede yeniden ölçülmemiştir.
+
+- PickleBall makalesi: benign yükleme %79,8; zararlı %100 blok; `weights_only` 95 FP.
+- ModelShield Tablo 4 (**hakemli değil, ön baskı**). TP / FP, F1:
+
+| Araç | TP | FP | F1 % |
+|---|---:|---:|---:|
+| PickleScan | 79 | 16 | 88,27 |
+| ModelScan | 75 | 16 | 85,71 |
+| PickleBall | 84 | 51 | 76,71 |
+| ModelShield | 47 | 0 | 71,76 |
+| ModelAudit | 82 | 91 | 63,81 |
+| Fickling | 2 | 252 | 1,18 |
+
+### Dış tarayıcılar ve sınırlılıklar
+
+- picklescan, modelscan, fickling, modelaudit bu depoda sabitlenmiş sürümleriyle (`tools/requirements-*.txt`), vanilla
+  koşulur; pozitif = aracın "sorun bulundu" çıkış kodu.
+- **Sınırlılık:** ModelShield'in kullandığı eski tarayıcı sürümleri zaman nedeniyle koşulmaz; o tablodaki sayılarla
+  buradaki vanilla satırlar farklı sürümlere aittir.
+- Kural kümesi dev ve ara set bilgisiyle yazılmıştır; PickleBall tek bağımsız testtir.
+- Bilinen risk: `numpy.core._ufunc_reconstruct` deny-list'tedir; numpy ufunc'ı taşıyan benign bir pickle da alarm verir.
+
+**Koşu sonrası.** Sonuç görüldükten sonra kural değişirse sürüm `3` olur ve bu PickleBall sonucu v3 için geçerli
+sayılmaz. `rules-v2` etiketi ve sonuçları değişmeden kalır.
+
 Geliştirme ölçümleri (test sonucu değildir): `results/dev-v2-run3/`, `results/interim-v2dev-run2/`.
-Bilinen risk: `numpy.core._ufunc_reconstruct` deny-list'tedir; numpy ufunc'ı taşıyan benign bir pickle da alarm verir.
