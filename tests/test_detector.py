@@ -7,6 +7,7 @@ import json
 import pytest
 
 from modgate.decide import PolicyError, evaluate, evaluate_detector, load_policy
+from modgate.decide.policy import DEFAULT_PATH
 from modgate.signals import Severity, Signal
 
 POLICY = load_policy()
@@ -39,8 +40,9 @@ def run(*extra, files=(FILE,)):
     return evaluate_detector(list(files), base() + list(extra), POLICY)
 
 
-def test_the_policy_is_v2_dev_and_the_gate_profile_is_unchanged():
-    assert POLICY.version == "2-dev" and POLICY.detector is not None
+def test_the_policy_is_v2_and_the_gate_profile_is_unchanged():
+    frozen = json.loads(DEFAULT_PATH.read_text(encoding="utf-8"))["frozen"]
+    assert (POLICY.version, frozen) in {("2-dev", False), ("2", True)} and POLICY.detector is not None
     assert POLICY.mode == "full" and POLICY.dynamic_suspicious == "REJECT" and POLICY.use_observe is False
     assert POLICY.critical_rejects["opcode"] == frozenset({"dangerous_import"})
     assert POLICY.critical_rejects["sandbox"] == "*" and POLICY.critical_rejects["picklescan"] == frozenset()
