@@ -1,6 +1,36 @@
 # Değişiklik günlüğü
 
-## v2-dev: "detector" profili (2026-12-20, çalışma sürümü, henüz donmadı)
+## v2-dev: güçlendirme (2026-12-21, çalışma sürümü, henüz donmadı)
+
+**Ara set v2'den itibaren geliştirme verisidir.** Aşağıdaki kararların hepsi dev ve ara set verisi görüldükten sonra
+verildi; aşağıdaki v2 notundaki "ara set kullanılmaz" cümlesi artık geçerli değildir. Bağımsız test yalnızca PickleBall'dur.
+v1 kayıtları (`rules-v1`, `results/interim-v1/`) değişmez.
+
+- **Deny-list:** dört tarayıcının kurulu sürümlerindeki tehlikeli-import listeleri birleştirildi
+  (`static/denylist_tools.json`, `tools/merge_denylists.py`; her girdi araç@sürüm etiketli). Benign model dosyalarını
+  işaretleyeceği için dışarıda tutulanlar ve gerekçeleri araçtaki `KEEP_OUT_*` listelerindedir (ör. `_frozen_importlib*`
+  modülleri dill dosyalarında geçtiği görüldükten sonra).
+- **İsim alanı kuralı** (`detector.namespace_rule`, varsayılan **kapalı**): deny-list'te ve izin listesinde olmayan
+  stdlib/numpy importu `unlisted_core_import`. torch ve üçüncü parti sınıflar kapsam dışı. İzin listesi eklemeleri
+  `static/allowlists/CHANGELOG.md`'de gerekçeleriyle.
+- **17 ara set gadget'ı** deny-list'e eklendi (`interim` etiketi, sympy ve test modülleri aile girişi). Dev sonrası eski
+  eklemeler `dev` etiketi aldı.
+- **Sandbox:** bellek üst sınırı 12288 yerine **5120 MB**; OOM/iz sınırı ile biten koşular ayrı `resource_limit`
+  sütunudur, detector'da alarm değildir.
+- **Bench:** dosya ve model düzeyi ayrı tablolar (manifestte isteğe bağlı `model` sütunu; yoksa dosya = model),
+  `detector+ns` satırları; `--final` şartı yalnızca `data/heldout` için.
+
+Ölçüm (detector satırı, TP/TN/FP/FN):
+
+| Aşama | dev, kural kapalı | dev, açık | ara set, kapalı | ara set, açık |
+|---|---|---|---|---|
+| liste birleştirme (`9c12c05`, `results/*-v2-run2`, `*-run1`) | 30/56/3/0 | 30/46/13/0 | 51/69/0/9 | 58/25/44/2 |
+| +17 gadget (`6e0c5cf`, `results/*-v2-run3`, `*-run2`) | 30/56/3/0 | 30/46/13/0 | 60/69/0/0 | 60/25/44/0 |
+
+17 gadget'tan birleştirilmiş listeler statik olarak 2'sini, observe koşusu 6'sını yakalıyordu; 9'u kaçıyordu. İkinci
+satırın ara set sonucu **döngüseldir** (kurallar o dosyalardan yazıldı) ve genelleme kanıtı değildir.
+
+## v2-dev: "detector" profili (2026-12-20)
 
 **Bu tasarım ara test seti v1 sonuçları görüldükten sonra yapıldı.** Ara set (`results/interim-v1/`) kurallar v1 (`rules-v1`)
 için tüketilmiştir ve sonuçları olduğu gibi raporlanır. v2 kurallarının ölçümünde ara set **kullanılmaz**; v2 yalnızca dev

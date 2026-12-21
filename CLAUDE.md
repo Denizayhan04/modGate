@@ -53,7 +53,8 @@ tools/          setup_scanners.sh, setup_sandbox.sh, build_guest.sh, requirement
                 fetch_devset.py, select_interim.py, dev_decisions.py, dev_sandbox.py, sandbox/ (sarmalayıcı)
 tests/          pytest (conftest.py'de zararsız örnek üreticiler)
 data/dev/       geliştirme verisi (MANIFEST.tsv git'te, dosyalar git dışı)
-data/interim/   ara test seti: SELECTION.md ve MANIFEST.tsv git'te, dosyalar git dışı; dondurmadan sonra bir kez koşulur
+data/interim/   ara test seti: SELECTION.md ve MANIFEST.tsv git'te, dosyalar git dışı; v1 için bir kez koşuldu, v2'den
+                itibaren geliştirme verisi
 data/heldout/   PickleBall veri seti — DOKUNMA
 ```
 

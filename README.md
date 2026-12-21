@@ -423,7 +423,8 @@ Veri seti dizininde `MANIFEST.tsv` bulunur (`sha256 label source path notes labe
 atlanır). Her dosya geçici bir depoda çalışır, hash'i manifestle doğrulanır, hiçbir model yüklenmez. Sistemler:
 `modgate:gate-static`, `modgate:gate` (`--sandbox` ile gVisor convert koşusu dahil), v2 `detector` satırları
 (`modgate:detector`, `-static`, `-dynamic`; alarm = opcode `dangerous_import` veya observe CRITICAL davranış, hatalar ve
-eksik kapsam alarm değil, ayrı sütun; observe tüm pickle tabanlı dosyalarda; `--memory-mb` ile sandbox belleği) ve `picklescan`, `modelscan`,
+eksik kapsam alarm değil, ayrı sütun; observe tüm pickle tabanlı dosyalarda; `--memory-mb` ile sandbox belleği, en çok
+5120), `modgate:detector+ns` (isim alanı kuralı açık; yalnızca opcode satırı değişir) ve `picklescan`, `modelscan`,
 `fickling`, `modelaudit` **vanilla**: aracın kendi komut satırı, orijinal dosya adı (`--no-normalize`), çıkış kodu
 1 = bulgu = pozitif; 0 = temiz; diğer her şey (hata, zaman aşımı, taranmadı) sonuç yok sayılır (pozitif değil, kapsama
 dışı). ModGate için pozitif = ACCEPT/CONVERT_ONLY dışı her karar.
@@ -432,6 +433,8 @@ dışı). ModGate için pozitif = ACCEPT/CONVERT_ONLY dışı her karar.
 FP, FN, P/R/F1, kapsama oranı, süre (ort/medyan/p90/maks). Zararlı dosyalarda tespit ve fail-closed ret ayrıdır:
 *TP detected* aracın kendisinin bulduğu, *TP fail-closed* hata/kapsama yokluğu/mod yüzünden reddedilen; `R(detect)` yalnızca
 birincisini sayar. Orijinal etiketler ve `label_dispute` düzeltilmiş etiketler için iki tablo üretilir.
+Tablolar dosya ve model düzeyinde ayrı basılır: manifestteki isteğe bağlı `model` sütunu dosyaları gruplar (yoksa her dosya
+bir modeldir); bir dosyası zararlı/pozitif olan model zararlı/pozitiftir.
 
 **Çalıştırılabilir kod taşıyan benign dosyalar.** Dev setinde "benign" etiketli 12 dosya (11 `garage` RL anlık görüntüsü,
 1 fastai `Learner`) `cloudpickle` ile serileştirilmiş fonksiyonlar, yani pickle'a gömülü bytecode içerir
@@ -454,7 +457,7 @@ sandbox/runsc bilgisini içerir. `--sandbox` açıkken geçici depo `./modgate-s
 | Küme | Yer | Kullanım |
 |---|---|---|
 | geliştirme (dev) | `data/dev/` (89 dosya + 19 gerçek ağırlık) | kural yazarken serbestçe ölçülür |
-| ara test (interim) | `data/interim/` (69 benign, 60 malicious) | kurallar dondurulduktan sonra **bir kez** |
+| ara test (interim) | `data/interim/` (69 benign, 60 malicious) | v1 için bir kez koşuldu; v2'den itibaren geliştirme verisi |
 | held-out (PickleBall) | `data/heldout/` | okunmaz; yalnızca final koşu, kullanıcı açıkça isterse |
 
 **Ara test seti.** Kaynak, dev ile aynı SafePickle sürümleri (`pickle-curated` benign, `pickle-picklecloak`
@@ -479,9 +482,9 @@ kaynaktan tamamlanmadı). Hiçbir dosya modgate ile taranmadı, açılmadı veya
 2. `policy.json`'da `"frozen": true` ve `"version": "1"` (`1-dev` yerine). Bu değişiklik **tek başına** commit'lenir.
 3. O commit'e `git tag -a rules-v1` konur ve commit hash'i ayrı bir commit'te `data/interim/FREEZE.md` dosyasına
    yazılır (hash kendi commit'inin içine yazılamaz). Makaledeki "dondurma commit hash'i" budur.
-4. Ara test seti **bir kez** koşulur: `modgate bench --dataset data/interim --sandbox --final`. `bench`, `data/interim`
-   ve `data/heldout` için `--final` bayrağını **ve** `"frozen": true` şartını arar; yoksa dosyalara dokunmadan reddeder.
-   Sonuç dosyası commit'lenir.
+4. (v1) Ara test seti **bir kez** koşulur: `modgate bench --dataset data/interim --sandbox --final`. Sonuç dosyası commit'lenir.
+   v2'den itibaren `--final` ve `"frozen": true` şartı yalnızca `data/heldout` içindir; yoksa `bench` dosyalara
+   dokunmadan reddeder. v2 için aynı sıra `rules-v2` etiketiyle izlenir ve tek koşu PickleBall'dadır.
 5. Sonuca bakıp kural değiştirmek ara seti tüketir: set artık dev sayılır ve v2 kuralları için yeni bir ara set
    gerekir. Değişiklik gerekirse sürüm `2` olur, `rules-v1` etiketi ve v1 sonuçları değişmeden kalır.
 6. PickleBall (held-out) yalnızca kullanıcı açıkça isterse, aynı donmuş kurallarla ve aynı `--final` korumasıyla koşulur.

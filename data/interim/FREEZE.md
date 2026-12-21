@@ -118,8 +118,26 @@ c03027eef1f1dbd0d40d3361820c1386c12d66032233f6abd47ce2d52f55e0d7  tools/sandbox/
 ## v2 (detector) notu: ara set sonuçları görüldükten sonra
 
 Ara set v1 sonuçları (`results/interim-v1/`) görüldükten **sonra**, `CHANGELOG.md`'de tarif edilen "detector" profili
-tasarlandı (`policy.json` `2-dev`). Bu v1 kayıtlarını değiştirmez: yukarıdaki `rules-v1` hash'leri, ön kayıt ve ara set
-sonuçları geçerlidir. v2 kuralları ara sette **ölçülmez**; yalnızca dev setinde ölçülür, `rules-v2` olarak ayrıca
-dondurulur (aynı prosedür) ve gerçek test PickleBall'dur. Detector'ın tasarımında ara set sonuçlarının bilindiği
-makalede açıkça belirtilmelidir: v2 dev ve ara set bilgisine dayanarak yazılmış bir kural kümesidir, ara set v2 için
-bağımsız bir test sayılamaz.
+tasarlandı. Bu v1 kayıtlarını değiştirmez: yukarıdaki `rules-v1` hash'leri, ön kayıt ve ara set sonuçları geçerlidir.
+2026-12-21'den itibaren **ara set geliştirme verisidir**: v2 kuralları dev ve ara set bilgisine dayanarak yazılmış ve
+ikisinde de ölçülmüştür; hiçbiri v2 için bağımsız test değildir. Makalede bu açıkça belirtilmelidir.
+
+## Ön kayıt: rules-v2, PickleBall
+
+Bu bölüm PickleBall koşusundan ve `rules-v2` dondurmasından önce yazılmıştır; sonuçlara göre değiştirilmez.
+
+Koşu: `modgate bench --dataset data/heldout --sandbox --final`, `rules-v2` etiketinden açılan ayrı worktree'den,
+**bir kez**, kullanıcı açıkça istediğinde. Sonuçlar `results/pickleball-v2/` altına kaydedilir.
+
+1. **Ana satır: `modgate:detector`, `namespace_rule` kapalı.** Gerekçe (geliştirme ölçümü): kural açıkken dev'de yeni
+   yakalama yokken 10 yeni FP; ara sette 17 gadget eklenmeden önce +7 TP karşılığında 44 FP.
+2. **İkincil satırlar:** `modgate:detector+ns` (kural açık), `detector-static`, `detector+ns-static`,
+   `detector-dynamic`, `gate`, `gate-static`, dört vanilla tarayıcı. Hiçbiri sonradan ana satır yapılmaz.
+3. **Düzey:** birincil tablo model düzeyi, yanında dosya düzeyi. Manifestteki `model` eşlemesi koşudan önce, veri
+   içeriği taranmadan yazılır.
+4. **Tablolar ve sütunlar** `results/dev-v2-run3/results.md` biçimindedir (TP, TN, FP, FN, P, R, F1, R(detect), Coverage,
+   süreler; alarm olmayan bulgular tablosu, `resource_limit` dahil). Sandbox belleği 2048 MB, zaman aşımı 120 s.
+5. Koşu öncesi manifestte yazılmayan etiket itirazları tablolara girmez; yalnızca metinde kanıtıyla not edilir.
+
+Geliştirme ölçümleri (test sonucu değildir): `results/dev-v2-run3/`, `results/interim-v2dev-run2/`.
+Bilinen risk: `numpy.core._ufunc_reconstruct` deny-list'tedir; numpy ufunc'ı taşıyan benign bir pickle da alarm verir.
