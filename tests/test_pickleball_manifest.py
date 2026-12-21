@@ -97,3 +97,13 @@ def test_error_writes_nothing(trees, tmp_path):
     mod = load()
     args = ["--malicious-root", str(mal), "--benign-root", str(ben), "--out", str(tmp_path / "out")]
     assert mod.main(args) == 1 and not (tmp_path / "out").exists()
+
+
+def test_size_report_lists_the_largest_files_and_extensions(trees):
+    mal, ben, repo = trees
+    (ben / "x/y/w.pt").write_bytes(b"0" * 1000)
+    mod = load()
+    text = mod.size_report(mod.build(mal, ben, repo)[0], top=2)
+    lines = text.splitlines()
+    assert "largest 2:" in lines[0] and lines[1].endswith("x/y/w.pt") and "benign" in lines[1]
+    assert "(none)      0 / 1" in text and ".bin        1 / 1" in text

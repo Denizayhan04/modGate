@@ -22,6 +22,7 @@ import fnmatch
 import hashlib
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -127,6 +128,18 @@ def _write(path: Path, columns: tuple[str, ...], rows: list[dict]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def size_report(rows: list[dict], top: int = 10) -> str:
+    """Largest files and extension counts, from ``stat`` and the names only."""
+    sized = sorted(((Path(r["path"]).stat().st_size, r["label"], r["path"]) for r in rows), reverse=True)
+    lines = [f"total size {sum(s for s, _, _ in sized) / 2**30:.2f} GiB; largest {min(top, len(sized))}:"]
+    lines += [f"  {s / 2**30:7.2f} GiB  {label:<9} {path}" for s, label, path in sized[:top]]
+    lines.append("extensions (malicious / benign):")
+    count = Counter((Path(p).suffix or "(none)", label) for _, label, p in sized)
+    exts = sorted({e for e, _ in count})
+    lines += [f"  {e:<8} {count[e, 'malicious']:>4} / {count[e, 'benign']}" for e in exts]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--malicious-root", type=Path, required=True)
@@ -146,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"malicious {mal} (expected {EXPECTED_MALICIOUS}), benign {ben} (expected {EXPECTED_BENIGN}), "
           f"distinct digests {len({r['sha256'] for r in rows})}, overlap with dev/interim {len(overlap)}")
     print(f"written: {args.out / 'MANIFEST.tsv'} and {args.out / 'overlap.tsv'}")
+    print(size_report(rows))
     if (mal, ben) != (EXPECTED_MALICIOUS, EXPECTED_BENIGN):
         print("counts differ from the expected ones: check before running the benchmark", file=sys.stderr)
         return 2
