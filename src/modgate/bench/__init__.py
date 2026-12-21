@@ -19,8 +19,9 @@ label_dispute), puts each file into a throwaway store, and measures:
   (``--no-normalize``, no wrapper interpretation). Exit code 1 = finding = positive; 0 = clean; anything else (error,
   timeout, nothing scanned) = no result, counted as not positive and not covered.
 
-The final set (``data/heldout``) is refused unless ``--final`` is given **and** policy.json says
-``"frozen": true``. Every result file records versions, settings, policy hash, git commit and dataset hash.
+The final set (any ``data/heldout`` directory, as the dataset or as the path of a manifest row) is refused unless
+``--final`` is given **and** policy.json says ``"frozen": true``. Every result file records versions, settings,
+policy hash, git commit and dataset hash.
 """
 from __future__ import annotations
 
@@ -144,6 +145,8 @@ def run_bench(dataset: Path, *, systems: tuple[str, ...] = SYSTEMS, backend: San
     if needs and backend is None:
         raise BenchError(f"{', '.join(needs)} need the sandbox (pass --sandbox); drop them from --systems to skip")
     mf, rows = load_manifest(dataset)
+    for row in rows:                              # a manifest elsewhere must not open the final set unguarded
+        check_dataset_allowed(REPO_ROOT / row["path"], final)
     if limit:
         rows = rows[:limit]
     analyzers = default_analyzers() if analyzers is None else analyzers

@@ -18,7 +18,11 @@ v1 kayıtları (`rules-v1`, `results/interim-v1/`) değişmez.
 - **Sandbox:** bellek üst sınırı 12288 yerine **5120 MB**; OOM/iz sınırı ile biten koşular ayrı `resource_limit`
   sütunudur, detector'da alarm değildir.
 - **Bench:** dosya ve model düzeyi ayrı tablolar (manifestte isteğe bağlı `model` sütunu; yoksa dosya = model),
-  `detector+ns` satırları; `--final` şartı yalnızca `data/heldout` için.
+  `detector+ns` satırları; `--final` şartı yalnızca `data/heldout` için (veri seti dizini veya manifest satırındaki yol).
+- **Düzeltme (büyük modeller):** uzantı düzeltmesi artık dosyayı deponun `.staging` dizinine hardlink'ler. Eskiden
+  `/tmp`'ye (tmpfs) kopyalıyordu; GB'lık bir `.bin`'de kopya sığmıyor, beş analizci de hata veriyordu. Dev ve ara set
+  dosyaları küçük olduğu için onların sonuçları etkilenmedi. Sahte 3 GiB torch zip ile bulundu.
+- **PickleBall manifesti:** `tools/make_pickleball_manifest.py` (donan kümenin dışında; yalnızca yol ve SHA-256).
 
 Ölçüm (detector satırı, TP/TN/FP/FN):
 

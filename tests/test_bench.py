@@ -310,3 +310,12 @@ def test_detector_systems_need_the_sandbox_only_for_the_dynamic_ones(tmp_path):
     rep = run_bench(d, systems=("modgate:detector-static",), analyzers=analyzers(), vanilla=fake_vanilla(),
                     log=lambda *_: None)
     assert rep["tables"]["label"]["systems"]["modgate:detector-static"]["TP"] == 1
+
+
+def test_manifest_rows_pointing_into_the_final_set_need_the_freeze(tmp_path):
+    dataset = tmp_path / "elsewhere"
+    dataset.mkdir()
+    (dataset / "MANIFEST.tsv").write_text(
+        "sha256\tlabel\tsource\tpath\n" + "0" * 64 + f"\tbenign\ts\t{tmp_path}/data/heldout/pickleball/never.bin\n")
+    with pytest.raises(BenchError, match="final test set"):
+        run_bench(dataset, systems=("picklescan",), analyzers=[], vanilla={})
