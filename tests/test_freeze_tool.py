@@ -74,3 +74,13 @@ def test_any_unfrozen_dev_version_passes_the_policy_check(tmp_path, monkeypatch)
         policy.write_text(f'{{"version": "{version}", "frozen": {str(frozen).lower()}}}')
         (ok,) = [ok for name, ok, _ in mod.checks(skip_tests=True) if name.startswith("policy is still")]
         assert ok is expected, version
+
+
+def test_verify_checks_the_newest_recorded_freeze(tmp_path, capsys):
+    mod = load()
+    _mini_repo(tmp_path)
+    good = "\n".join(f"{mod.sha256(tmp_path / f)}  {f}" for f in mod.frozen_files(tmp_path))
+    old = "0" * 64 + "  src/modgate/decide/engine.py"
+    md = tmp_path / "FREEZE.md"
+    md.write_text(f"{mod.BEGIN}\n{old}\n{mod.END}\n\n{mod.BEGIN}\n{good}\n{mod.END}\n")
+    assert mod.verify(md, tmp_path) == 0

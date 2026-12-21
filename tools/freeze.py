@@ -189,9 +189,12 @@ def checks(skip_tests: bool, installed: str | None = None) -> list[tuple[str, bo
 
 
 def verify(freeze_md: Path, root: Path) -> int:
-    """Hash the frozen files under ``root`` and compare with the list recorded in ``freeze_md``."""
+    """Hash the frozen files under ``root`` and compare with the list recorded in ``freeze_md``.
+
+    One file records every freeze, appended in order: the last block is the one checked. To check an older rule
+    version, pass the FREEZE.md of its tag."""
     text = freeze_md.read_text()
-    block = text[text.index(BEGIN) + len(BEGIN):text.index(END)]
+    block = text[text.rindex(BEGIN) + len(BEGIN):text.rindex(END)]
     recorded = {rel: d for d, _, rel in (ln.partition("  ") for ln in block.strip().splitlines())}
     actual = {rel: sha256(root / rel) if (root / rel).is_file() else None for rel in frozen_files(root)}
     problems = [f"changed: {r}" for r in recorded if actual.get(r) != recorded[r] and r in actual]
