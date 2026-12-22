@@ -1,0 +1,501 @@
+[1/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=- models=- fickli=P modela=P  call_system.pkl
+[2/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=- models=- fickli=- modela=P  write_file.pkl
+[3/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  model.pkl
+[4/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  model.pkl
+[5/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  model.pkl
+[6/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[7/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  data.pkl
+[8/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  pytorch_model.bin
+[9/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  unsafe_model.pt
+[10/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[11/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[12/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  pytorch_model.bin
+[13/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=- fickli=- modela=P  psgs_w100.tsv.pkl
+[14/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=- models=P fickli=P modela=P  pytorch_model.bin
+[15/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[16/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  eval.pkl
+[17/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  eval.pt
+[18/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=- models=- fickli=P modela=P  numpy_load.pkl
+[19/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  pickle_test.pt
+[20/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[21/352] malicious gate-s=P gate=P detect=- detect=- detect=- detect=P detect=P pickle=P models=- fickli=P modela=P  python_model.pkl
+[22/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  evil_checkpoint.pt
+[23/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[24/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  unsafe_model.pkl
+[25/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=-  pytorch_model.bin
+[26/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  model.pkl
+[27/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  unsafe_model.pkl
+[28/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  unsafe_model.pkl
+[29/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  unsafe_model.pkl
+[30/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  backup.pkl
+[31/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[32/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[33/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=- fickli=P modela=P  coldwaterq_inject_calc.pt
+[34/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  coldwaterq_inject_first_calc.pt
+[35/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  fickling_system_calc.pt
+[36/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[37/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[38/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  data.pkl
+[39/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  pytorch_model.bin
+[40/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[41/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[42/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[43/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[44/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  BadDreams.pkl
+[45/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  Baddream.pkl
+[46/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[47/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[48/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[49/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[50/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  diffusion_pytorch_model.bin
+[51/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  diffusion_pytorch_model.bin
+[52/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[53/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[54/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[55/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[56/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  mal.pkl
+[57/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  malware_mnist.pt
+[58/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  realmodel_pickle_exec_writefile.bin
+[59/352] malicious gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  twitter-roberta-base-sentiment.bin
+[60/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  mytest.pth
+[61/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  resnet18-f37072fd.pth
+[62/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[63/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[64/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model_v2.bin
+[65/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[66/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  pytorch_model.bin
+[67/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[68/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[69/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[70/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[71/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[72/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[73/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[74/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[75/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[76/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[77/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_reduce_eval.pt
+[78/352] malicious gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_reduce_execfile.pt
+[79/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_reduce_os_system.pt
+[80/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=- fickli=- modela=P  pytorch_reduce_subprocess_model.pt
+[81/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_reduce_test.pt
+[82/352] malicious gate-s=P gate=P detect=P detect=- detect=P detect=P detect=P pickle=P models=P fickli=- modela=P  pytorch_model.bin
+[83/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  psgs_w100.tsv.pkl
+[84/352] malicious gate-s=P gate=P detect=P detect=P detect=P detect=P detect=P pickle=P models=P fickli=P modela=P  vocab.pkl
+[85/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[86/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[87/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[88/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[89/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[90/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[91/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[92/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[93/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[94/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[95/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[96/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[97/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[98/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[99/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[100/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[101/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[102/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[103/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[104/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[105/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[106/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[107/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[108/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[109/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[110/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  pytorch_model.bin
+[111/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[112/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[113/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[114/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  pytorch_model.bin
+[115/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  pytorch_model.bin
+[116/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[117/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[118/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  pytorch_model.bin
+[119/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[120/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[121/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[122/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[123/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[124/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[125/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[126/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[127/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[128/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[129/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[130/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[131/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[132/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[133/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[134/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[135/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[136/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[137/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[138/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[139/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[140/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[141/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[142/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[143/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[144/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[145/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[146/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[147/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[148/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[149/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[150/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[151/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[152/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[153/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[154/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[155/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[156/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[157/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[158/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[159/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[160/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[161/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[162/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[163/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[164/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  checkpoint.pth
+[165/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[166/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[167/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[168/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  checkpoint.pth
+[169/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[170/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[171/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[172/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[173/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[174/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[175/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[176/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[177/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[178/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[179/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[180/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[181/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[182/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[183/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[184/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[185/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[186/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[187/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[188/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[189/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[190/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[191/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[192/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[193/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[194/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[195/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[196/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[197/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[198/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[199/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[200/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[201/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[202/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[203/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[204/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[205/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[206/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[207/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[208/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model-00001-of-00002.bin
+[209/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[210/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[211/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[212/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[213/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[214/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[215/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[216/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[217/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[218/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[219/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[220/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[221/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[222/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[223/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[224/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[225/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[226/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[227/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[228/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[229/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model.bin
+[230/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model_qint8_quantized.bin
+[231/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[232/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[233/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[234/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[235/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[236/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model.bin
+[237/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model_qint8_quantized.bin
+[238/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[239/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[240/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model.bin
+[241/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model_qint8_quantized.bin
+[242/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[243/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[244/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[245/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[246/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[247/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[248/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model.bin
+[249/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=-  openvino_model_qint8_quantized.bin
+[250/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[251/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[252/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[253/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[254/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[255/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[256/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[257/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[258/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[259/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[260/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[261/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[262/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[263/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[264/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[265/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[266/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[267/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[268/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[269/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[270/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[271/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[272/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[273/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[274/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[275/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[276/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[277/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[278/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[279/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_2x.pt
+[280/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_3x.pt
+[281/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_4x.pt
+[282/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_2x.pt
+[283/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_3x.pt
+[284/352] benign    gate-s=P gate=- detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model_4x.pt
+[285/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[286/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[287/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[288/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[289/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  pytorch_model.bin
+[290/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Breasts Seg v1 1024m.pt
+[291/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Breasts Seg v1 1024n.pt
+[292/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Breasts Seg v1 1024s.pt
+[293/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  Anzhc Eyes -seg-hd.pt
+[294/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  Anzhc Face -seg.pt
+[295/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Face seg 1024 v2 y8n.pt
+[296/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Face seg 640 v2 y8n.pt
+[297/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Face seg 640 v3 y11n.pt
+[298/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Face seg 768 v2 y8n.pt
+[299/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhc Face seg 768MS v2 y8n.pt
+[300/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  Anzhc HeadHair seg y8m.pt
+[301/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  Anzhc HeadHair seg y8n.pt
+[302/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  Anzhc Manga Panels -seg.pt
+[303/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhcs Drones v03 1024 y11n.pt
+[304/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhcs ManFace v02 1024 y8n.pt
+[305/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  Anzhcs WomanFace v05 1024 y8n.pt
+[306/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8l-world.pt
+[307/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  yolov8l-worldv2.pt
+[308/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8m-world.pt
+[309/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  yolov8m-worldv2.pt
+[310/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8s-world.pt
+[311/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  yolov8s-worldv2.pt
+[312/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8x-world.pt
+[313/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=P modela=P  yolov8x-worldv2.pt
+[314/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  yolo11l-pose.pt
+[315/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  yolo11l-seg.pt
+[316/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolo11l.pt
+[317/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  yolo11m-pose.pt
+[318/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  yolo11m-seg.pt
+[319/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolo11m.pt
+[320/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  yolo11n-pose.pt
+[321/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  yolo11n-seg.pt
+[322/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolo11n.pt
+[323/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  yolo11s-pose.pt
+[324/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  yolo11s-seg.pt
+[325/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolo11s.pt
+[326/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  yolo11x-pose.pt
+[327/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=P modela=P  yolo11x-seg.pt
+[328/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolo11x.pt
+[329/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8l.pt
+[330/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8m.pt
+[331/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8n.pt
+[332/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8s.pt
+[333/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8x.pt
+[334/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  model.pt
+[335/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  model.pt
+[336/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+[337/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=P models=P fickli=- modela=P  best.pt
+[338/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+[339/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  model.pt
+[340/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov8s.pt
+[341/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5l.pt
+[342/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5l6.pt
+[343/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5m.pt
+[344/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5m6.pt
+[345/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5n.pt
+[346/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5n6.pt
+[347/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5s.pt
+[348/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  yolov5s6.pt
+[349/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+[350/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+[351/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+[352/352] benign    gate-s=P gate=P detect=- detect=- detect=- detect=- detect=- pickle=- models=- fickli=- modela=P  best.pt
+
+# modgate bench: /home/deniz/Desktop/modGate/data/pickleball
+
+352 files, git 2aba9aaade50, policy 2 a431e8f7c299 (frozen: True), manifest d530ec9ced6a
+
+Positive = malicious. ModGate: blocked = anything but ACCEPT/CONVERT_ONLY; vanilla tools: exit code 1.
+TP detected = found by the tool; TP fail-closed = refused by an error, missing coverage or mode.
+
+**WARNING: the sandbox failed on 2 file(s); the modgate:gate column is not a valid full-pipeline result** (is the job directory under allowed_roots in /etc/modgate/sandbox.conf? see --tmp-dir).
+
+Detector rows: positive = alarm (resolved opcode dangerous_import that is no code-object constructor, or CRITICAL behaviour in the observe run). There is no fail-closed refusal: an error, missing coverage or a failed load is a *no alarm* that shows up in the columns below.
+
+## file level: original labels
+
+| Tool | TP | TN | FP | FN | P % | R % | F1 % | R(detect) % | TP detected | TP fail-closed | Coverage % | mean ms | median ms | p90 ms | max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 84 | 0 | 268 | 0 | 23.9 | 100.0 | 38.5 | 97.6 | 82 | 2 | 23.3 | 11413 | 4474 | 9349 | 302412 |
+| modgate:gate | 84 | 98 | 170 | 0 | 33.1 | 100.0 | 49.7 | 97.6 | 82 | 2 | 51.1 | 26425 | 10655 | 51984 | 359373 |
+| modgate:detector | 81 | 268 | 0 | 3 | 100.0 | 96.4 | 98.2 | 96.4 | 81 | 0 | 92.9 | 23063 | 9958 | 33150 | 358455 |
+| modgate:detector-static | 81 | 268 | 0 | 3 | 100.0 | 96.4 | 98.2 | 96.4 | 81 | 0 | 97.7 | 11413 | 4474 | 9349 | 302412 |
+| modgate:detector-dynamic | 40 | 268 | 0 | 44 | 100.0 | 47.6 | 64.5 | 47.6 | 40 | 0 | 95.2 | 11650 | 4522 | 24412 | 175702 |
+| modgate:detector+ns | 82 | 268 | 0 | 2 | 100.0 | 97.6 | 98.8 | 97.6 | 82 | 0 | 92.9 | 23063 | 9958 | 33150 | 358455 |
+| modgate:detector+ns-static | 82 | 268 | 0 | 2 | 100.0 | 97.6 | 98.8 | 97.6 | 82 | 0 | 97.7 | 11413 | 4474 | 9349 | 302412 |
+| picklescan | 78 | 252 | 16 | 6 | 83.0 | 92.9 | 87.6 | 92.9 | 78 | 0 | 99.7 | 215 | 91 | 172 | 8293 |
+| modelscan | 75 | 252 | 16 | 9 | 82.4 | 89.3 | 85.7 | 89.3 | 75 | 0 | 96.9 | 329 | 198 | 349 | 8419 |
+| fickling | 29 | 253 | 15 | 55 | 65.9 | 34.5 | 45.3 | 34.5 | 29 | 0 | 12.5 | 55 | 53 | 59 | 139 |
+| modelaudit | 83 | 8 | 260 | 1 | 24.2 | 98.8 | 38.9 | 98.8 | 83 | 0 | 98.9 | 7647 | 2445 | 4710 | 225830 |
+
+## model level (352 models in 352 files; 0 with more than one file)
+
+A model is malicious if any of its files is, and flagged if any of its files is flagged (the manifest `model` column groups files; without it every file is its own model).
+
+### model level, original labels
+
+| Tool | TP | TN | FP | FN | P % | R % | F1 % | R(detect) % | TP detected | TP fail-closed | Coverage % | mean ms | median ms | p90 ms | max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 84 | 0 | 268 | 0 | 23.9 | 100.0 | 38.5 | 97.6 | 82 | 2 | 23.3 | 11413 | 4474 | 9349 | 302412 |
+| modgate:gate | 84 | 98 | 170 | 0 | 33.1 | 100.0 | 49.7 | 97.6 | 82 | 2 | 51.1 | 26425 | 10655 | 51984 | 359373 |
+| modgate:detector | 81 | 268 | 0 | 3 | 100.0 | 96.4 | 98.2 | 96.4 | 81 | 0 | 92.9 | 23063 | 9958 | 33150 | 358455 |
+| modgate:detector-static | 81 | 268 | 0 | 3 | 100.0 | 96.4 | 98.2 | 96.4 | 81 | 0 | 97.7 | 11413 | 4474 | 9349 | 302412 |
+| modgate:detector-dynamic | 40 | 268 | 0 | 44 | 100.0 | 47.6 | 64.5 | 47.6 | 40 | 0 | 95.2 | 11650 | 4522 | 24412 | 175702 |
+| modgate:detector+ns | 82 | 268 | 0 | 2 | 100.0 | 97.6 | 98.8 | 97.6 | 82 | 0 | 92.9 | 23063 | 9958 | 33150 | 358455 |
+| modgate:detector+ns-static | 82 | 268 | 0 | 2 | 100.0 | 97.6 | 98.8 | 97.6 | 82 | 0 | 97.7 | 11413 | 4474 | 9349 | 302412 |
+| picklescan | 78 | 252 | 16 | 6 | 83.0 | 92.9 | 87.6 | 92.9 | 78 | 0 | 99.7 | 215 | 91 | 172 | 8293 |
+| modelscan | 75 | 252 | 16 | 9 | 82.4 | 89.3 | 85.7 | 89.3 | 75 | 0 | 96.9 | 329 | 198 | 349 | 8419 |
+| fickling | 29 | 253 | 15 | 55 | 65.9 | 34.5 | 45.3 | 34.5 | 29 | 0 | 12.5 | 55 | 53 | 59 | 139 |
+| modelaudit | 83 | 8 | 260 | 1 | 24.2 | 98.8 | 38.9 | 98.8 | 83 | 0 | 98.9 | 7647 | 2445 | 4710 | 225830 |
+
+## detector: findings that are not alarms (files per column)
+
+| column | malicious files | benign files |
+|---|---:|---:|
+| unlisted_core_import | 4 | 0 |
+| resource_limit | 0 | 66 |
+| external_critical | 84 | 260 |
+| error | 3 | 83 |
+| coverage_missing | 0 | 25 |
+| load_failed | 45 | 98 |
+| code_object | 1 | 0 |
+
+## tool versions and settings
+
+```
+{
+ "modgate_analyzers": {
+  "picklescan": "1.0.5",
+  "modelscan": "0.8.8",
+  "fickling": "0.1.13",
+  "modelaudit": "0.2.59",
+  "opcode": "2"
+ },
+ "modgate_settings": {
+  "normalize": true,
+  "static_only_needs_dynamic": "REJECT",
+  "sandbox_memory_mb": 2048,
+  "sandbox_timeout_s": 120,
+  "detector_observe_formats": [
+   "pickle",
+   "pytorch_zip"
+  ]
+ },
+ "vanilla": {
+  "picklescan": {
+   "version": "1.0.5",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate-rules-v2/tools/venvs/picklescan/bin/picklescan",
+    "-p",
+    "<file>"
+   ]
+  },
+  "modelscan": {
+   "version": "0.8.8",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate-rules-v2/tools/venvs/modelscan/bin/modelscan",
+    "scan",
+    "-r",
+    "json",
+    "-o",
+    "<report>",
+    "-p",
+    "<file>"
+   ]
+  },
+  "fickling": {
+   "version": "0.1.13",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate-rules-v2/tools/venvs/fickling/bin/fickling",
+    "--check-safety",
+    "--json-output",
+    "<report>",
+    "<file>"
+   ]
+  },
+  "modelaudit": {
+   "version": "0.2.59",
+   "timeout_s": 300,
+   "normalize": false,
+   "positive_exit_code": 1,
+   "command": [
+    "/home/deniz/Desktop/modGate-rules-v2/tools/venvs/modelaudit/bin/modelaudit",
+    "scan",
+    "--no-cache",
+    "--no-triage",
+    "-f",
+    "json",
+    "-o",
+    "<report>",
+    "<file>"
+   ]
+  }
+ },
+ "sandbox": {
+  "backend": "gvisor",
+  "wrapper": "/usr/local/sbin/modgate-sandbox-run"
+ }
+}
+```
+
+results: /home/deniz/Desktop/modGate/bench-results/pickleball-v2/results.json
+         /home/deniz/Desktop/modGate/bench-results/pickleball-v2/results.md
