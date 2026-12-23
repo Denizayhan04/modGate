@@ -10,6 +10,9 @@ data/interim/*
 !data/interim/MANIFEST.tsv
 !data/interim/SELECTION.md
 !data/interim/FREEZE.md
+!data/pickleball/
+data/pickleball/*
+!data/pickleball/table4_exclude.txt
 tools/venvs/
 .DS_Store
 *.egg-info/

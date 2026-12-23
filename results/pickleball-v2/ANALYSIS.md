@@ -84,7 +84,7 @@ Sınırlar: dosyalar bağımsız çekilir, ama aynı depodan gelen dosyalar ili�
 
 ## 5. Yayınlarla kıyas
 
-Yayın sayıları ön kayıttan (`data/interim/FREEZE.md`) aktarılmıştır; yeniden ölçülmemiştir. ModelShield Tablo 4 **hakemli olmayan bir ön baskıdır** ve 84 zararlı, 252 benign dosya üzerindendir (yayın F1'leri bu sayılarla yeniden hesaplanınca tutuyor). Bizim koşuda benign 268 dosya var (aynı kalıplar, 16 fazla; FREEZE.md manifest notu), bu yüzden FP sayıları birebir karşılaştırılamaz. Araç sürümleri de farklıdır (eski sürümler koşulmadı).
+Yayın sayıları ön kayıttan (`data/interim/FREEZE.md`) aktarılmıştır; yeniden ölçülmemiştir. ModelShield Tablo 4 **hakemli olmayan bir ön baskıdır** ve 84 zararlı, 252 benign dosya üzerindendir (yayın F1'leri bu sayılarla yeniden hesaplanınca tutuyor). Bizim koşuda benign 268 dosya var (aynı kalıplar, 16 fazla; FREEZE.md manifest notu), bu yüzden FP sayıları birebir karşılaştırılamaz. 84 + 252 alt kümesi için bkz. bölüm 6. Araç sürümleri de farklıdır (eski sürümler koşulmadı).
 
 | Araç | Yayın TP | Yayın FP | Yayın F1 % | Bizim TP | Bizim FP | Bizim F1 % |
 |---|---:|---:|---:|---:|---:|---:|
@@ -100,3 +100,21 @@ Yayın sayıları ön kayıttan (`data/interim/FREEZE.md`) aktarılmıştır; ye
 Doğrulama (TP/FP, bizim karşı yayın): birebir aynı: ModelScan (75/16 karşı 75/16); 1-2 dosya farkla yakın: PickleScan (78/16 karşı 79/16); belirgin farklı: Fickling (29/15 karşı 2/252), ModelAudit (83/260 karşı 82/91). Belirgin farklı çıkan araçların sonucu sürüme ve çalıştırma ayarına bağlı görünüyor; yayınla kıyas onlar için bilgi amaçlıdır.
 
 PickleBall makalesi: benign yükleme %79,8; zararlı %100 blok; `weights_only` 95 FP. `modgate:detector`: benign dosyalarda alarm vermeme oranı %100,0 (FP = 0), zararlılarda alarm oranı %96,4. Tam kapı (`gate`): zararlı bloklama oranı %100,0, ama 170 / 268 benign dosya reddedildi (geçen 98, %36,6); sandbox bazı dosyalarda başarısız olduğu için (`results.md` uyarısı) bu satır geçerli bir tam hat sonucu sayılmaz. Makalenin ölçütü (yükleme sırasında uygulanan politika altında benign yüklenebilirliği) bizimkinden (alarm ve karar) farklıdır; yan yana verilirken bu belirtilmelidir.
+
+## 6. Tablo 4 alt kümesi (84 zararlı + 252 benign)
+
+**Alt küme koşudan sonra, yalnızca Tablo 4 ve dosya yollarıyla tanımlandı** (`data/pickleball/table4_exclude.txt`). Ön kayıtta yoktur; birincil sonuç tam settir. Koşu yinelenmedi, kural değişmedi.
+
+| Sistem | TP | TN | FP | FN | FPR % | FNR % | F1 % | Çıkarılan 16 dosyada alarm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| modgate:gate-static | 84 | 0 | 252 | 0 | 100,0 | 0,0 | 40,0 | 16 |
+| modgate:gate | 84 | 90 | 162 | 0 | 64,3 | 0,0 | 50,9 | 8 |
+| modgate:detector-static | 81 | 252 | 0 | 3 | 0,0 | 3,6 | 98,2 | 0 |
+| modgate:detector-dynamic | 40 | 252 | 0 | 44 | 0,0 | 52,4 | 64,5 | 0 |
+| modgate:detector | 81 | 252 | 0 | 3 | 0,0 | 3,6 | 98,2 | 0 |
+| modgate:detector+ns-static | 82 | 252 | 0 | 2 | 0,0 | 2,4 | 98,8 | 0 |
+| modgate:detector+ns | 82 | 252 | 0 | 2 | 0,0 | 2,4 | 98,8 | 0 |
+| picklescan | 78 | 236 | 16 | 6 | 6,3 | 7,1 | 87,6 | 0 |
+| modelscan | 75 | 236 | 16 | 9 | 6,3 | 10,7 | 85,7 | 0 |
+| fickling | 29 | 237 | 15 | 55 | 6,0 | 65,5 | 45,3 | 0 |
+| modelaudit | 83 | 0 | 252 | 1 | 100,0 | 1,2 | 39,6 | 8 |

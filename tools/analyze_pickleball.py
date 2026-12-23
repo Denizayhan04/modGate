@@ -3,11 +3,14 @@
 
     python tools/analyze_pickleball.py results/pickleball-v2/results.json \
         [--manifest data/pickleball/MANIFEST.tsv] [--overlap data/pickleball/overlap.tsv] \
+        [--table4-exclude data/pickleball/table4_exclude.txt] \
         [--out results/pickleball-v2/ANALYSIS.md]
 
 Input is the ``results.json`` of ``modgate bench``; model files are never opened. ``--manifest`` and ``--overlap``
 (path and digest lists written by ``tools/make_pickleball_manifest.py``) are optional and only used for the
-duplicate-free and the overlap-free sensitivity tables. Stdlib only. Nothing here changes a rule: the output is
+duplicate-free and the overlap-free sensitivity tables.
+``--table4-exclude`` (needs ``--manifest``) lists the 16 benign paths left out of the 84 + 252 subset. Stdlib only.
+Nothing here changes a rule: the output is
 descriptive (a rule change would make this run void for the new rule version).
 """
 from __future__ import annotations
@@ -271,14 +274,52 @@ def section_overlap(files: list[dict], overlap_paths: set[str]) -> str:
     return "\n".join(out) + "\n"
 
 
-def section_compare(files: list[dict]) -> str:
+def read_exclude(path: Path) -> list[str]:
+    lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
+    return [ln for ln in lines if ln and not ln.startswith("#")]
+
+
+def table4_split(files: list[dict], manifest: list[dict], exclude: list[str],
+                 expected: int = 16) -> tuple[list[dict], list[dict]]:
+    """(kept, removed). Fail closed: every listed path must be one benign manifest entry and one result file."""
+    if len(exclude) != expected or len(set(exclude)) != expected:
+        raise ValueError(f"the exclude list needs {expected} distinct paths, found {len(set(exclude))}")
+    listed = [short(r["path"]) for r in manifest if r["label"] == "benign"]
+    for p in exclude:
+        if listed.count(p) != 1:
+            raise ValueError(f"not exactly once among the benign manifest entries: {p}")
+    removed = [f for f in files if short(f["path"]) in set(exclude)]
+    if len(removed) != expected or any(f["label"] != "benign" for f in removed):
+        raise ValueError(f"the result file holds {len(removed)} of the {expected} listed benign paths")
+    return [f for f in files if short(f["path"]) not in set(exclude)], removed
+
+
+def section_table4(kept: list[dict], removed: list[dict]) -> str:
+    n_pos = sum(1 for f in kept if f["label"] == "malicious")
+    out = [f"## 6. Tablo 4 alt kümesi ({n_pos} zararlı + {len(kept) - n_pos} benign)", "",
+           "**Alt küme koşudan sonra, yalnızca Tablo 4 ve dosya yollarıyla tanımlandı** "
+           "(`data/pickleball/table4_exclude.txt`). Ön kayıtta yoktur; birincil sonuç tam settir. Koşu yinelenmedi, "
+           "kural değişmedi.", "",
+           f"| Sistem | TP | TN | FP | FN | FPR % | FNR % | F1 % | Çıkarılan {len(removed)} dosyada alarm |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for s in kept[0]["systems"]:
+        tp, tn, fp, fn = confusion(kept, s)
+        alarms = sum(bool(f["systems"][s]["positive"]) for f in removed)
+        out.append(f"| {s} | {tp} | {tn} | {fp} | {fn} | {pct(fp / (fp + tn))} | {pct(fn / (fn + tp))} | "
+                   f"{pct(f1_of(tp, fp, fn))} | {alarms} |")
+    return "\n".join(out) + "\n"
+
+
+def section_compare(files: list[dict], has_table4: bool = False) -> str:
     n_neg = sum(1 for f in files if f["label"] == "benign")
     out = ["## 5. Yayınlarla kıyas", "",
            "Yayın sayıları ön kayıttan (`data/interim/FREEZE.md`) aktarılmıştır; yeniden ölçülmemiştir. ModelShield "
            f"Tablo 4 **hakemli olmayan bir ön baskıdır** ve {MODELSHIELD_N_POS} zararlı, {MODELSHIELD_N_NEG} benign "
            f"dosya üzerindendir (yayın F1'leri bu sayılarla yeniden hesaplanınca tutuyor). Bizim koşuda benign {n_neg} "
            "dosya var (aynı kalıplar, 16 fazla; FREEZE.md manifest notu), bu yüzden FP sayıları birebir "
-           "karşılaştırılamaz. Araç sürümleri de farklıdır (eski sürümler koşulmadı).", "",
+           "karşılaştırılamaz."
+           + (" 84 + 252 alt kümesi için bkz. bölüm 6." if has_table4 else "")
+           + " Araç sürümleri de farklıdır (eski sürümler koşulmadı).", "",
            "| Araç | Yayın TP | Yayın FP | Yayın F1 % | Bizim TP | Bizim FP | Bizim F1 % |",
            "|---|---:|---:|---:|---:|---:|---:|"]
     for name, (tp, fp, published) in MODELSHIELD.items():
@@ -337,13 +378,17 @@ def deduplicate(files: list[dict], manifest: list[dict]) -> list[dict]:
 
 
 def build(report: dict, samples: int, seed: int, manifest: list[dict] | None = None,
-          overlap: list[dict] | None = None) -> str:
+          overlap: list[dict] | None = None, exclude: list[str] | None = None) -> str:
     files = report["files"]
     parts = [section_header(report["meta"], len(files), samples, seed), section_scope(files), section_fn(files),
              section_stats(files, samples, seed, deduplicate(files, manifest) if manifest else None)]
     if overlap is not None:
         parts.append(section_overlap(files, {r["path"] for r in overlap}))
-    parts.append(section_compare(files))
+    parts.append(section_compare(files, exclude is not None))
+    if exclude is not None:
+        if manifest is None:
+            raise ValueError("the Table 4 subset needs the manifest")
+        parts.append(section_table4(*table4_split(files, manifest, exclude)))
     return "\n".join(parts)
 
 
@@ -352,13 +397,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("results", type=Path)
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--overlap", type=Path)
+    ap.add_argument("--table4-exclude", type=Path)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--samples", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=20261222)
     args = ap.parse_args(argv)
     report = json.loads(args.results.read_text(encoding="utf-8"))
     text = build(report, args.samples, args.seed, read_tsv(args.manifest) if args.manifest else None,
-                 read_tsv(args.overlap) if args.overlap else None)
+                 read_tsv(args.overlap) if args.overlap else None,
+                 read_exclude(args.table4_exclude) if args.table4_exclude else None)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     else:

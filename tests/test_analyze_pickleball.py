@@ -133,3 +133,26 @@ def test_build_end_to_end_is_deterministic(files, tmp_path):
     assert A.main([str(res), "--samples", "200", "--out", str(out_b)]) == 0
     assert out_a.read_text(encoding="utf-8") == out_b.read_text(encoding="utf-8")
     assert "## 5. Yayınlarla kıyas" in out_a.read_text(encoding="utf-8")
+
+
+def test_table4_subset_drops_exactly_the_listed_benign_files_and_fails_closed(files, tmp_path):
+    manifest = [{"path": f["path"], "label": f["label"], "sha256": f["path"]} for f in files]
+    drop = ["benign/b0.bin", "benign/b5.bin"]
+    kept, removed = A.table4_split(files, manifest, drop, expected=2)
+    assert len(kept) == len(files) - 2 and {A.short(f["path"]) for f in removed} == set(drop)
+    text = A.section_table4(kept, removed)
+    assert "koşudan sonra" in text
+    (row,) = [ln for ln in text.splitlines() if ln.startswith("| picklescan |")]
+    assert row.split("|")[2:6] == [" 2 ", " 7 ", " 2 ", " 5 "] and row.rstrip(" |").endswith("| 1")
+    for bad in (["benign/b0.bin"], ["benign/b0.bin", "benign/b0.bin"], ["benign/b0.bin", "benign/none.bin"],
+                ["benign/b0.bin", "malicious/m0.pkl"]):
+        with pytest.raises(ValueError):
+            A.table4_split(files, manifest, bad, expected=2)
+    listing = tmp_path / "x.txt"
+    listing.write_text("# comment\n\nbenign/b0.bin\n", encoding="utf-8")
+    assert A.read_exclude(listing) == ["benign/b0.bin"]
+
+
+def test_committed_exclude_list_holds_sixteen_benign_paths():
+    paths = A.read_exclude(ROOT / "data" / "pickleball" / "table4_exclude.txt")
+    assert len(set(paths)) == 16 and all(p.startswith("benign/") for p in paths)

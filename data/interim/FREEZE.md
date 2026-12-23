@@ -275,3 +275,10 @@ e7d6866f89ee340ad4d839419fba60371bc246eb223f20e337263f273fcc8ecb  tools/requirem
   "python": "3.14.4"
 }
 ```
+
+## Koşudan sonra eklenen notlar
+
+**Tablo 4 alt kümesi (2026-12-23).** Alt küme koşudan sonra, yalnızca Tablo 4 ve dosya yollarıyla tanımlandı:
+268 benign dosyadan `data/pickleball/table4_exclude.txt` içindeki 16 yol çıkarılınca 84 zararlı + 252 benign kalır.
+Dosya içeriği kullanılmadı, koşu yinelenmedi, kural değişmedi. Ön kayıtta yoktur; birincil sonuç tam set
+üzerindedir. Sayılar: `results/pickleball-v2/ANALYSIS.md`, bölüm 6.

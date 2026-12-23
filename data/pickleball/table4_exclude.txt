@@ -1,0 +1,19 @@
+# PickleBall benign dosyalarından ModelShield Tablo 4 alt kümesinde (84 + 252) olmayan 16 yol.
+# Koşudan SONRA, yalnızca Tablo 4 ve dosya yollarıyla tanımlandı (içerik ve sonuçlar kullanılmadı).
+# Yollar manifestteki yolun 'pickleball/' sonrasıdır.
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-clip-ViT-B-32-multilingual-v1/openvino/openvino_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-clip-ViT-B-32-multilingual-v1/openvino/openvino_model_qint8_quantized.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v1/openvino/openvino_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v1/openvino/openvino_model_qint8_quantized.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v2/openvino/openvino_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v2/openvino/openvino_model_qint8_quantized.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-msmarco-distilbert-base-dot-prod-v3/openvino/openvino_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-msmarco-distilbert-base-dot-prod-v3/openvino/openvino_model_qint8_quantized.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-clip-ViT-B-32-multilingual-v1/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v1/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-distiluse-base-multilingual-cased-v2/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-LaBSE/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-msmarco-distilbert-base-dot-prod-v3/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-sentence-t5-base/2_Dense/pytorch_model.bin
+benign/sentence-transformers/SequenceTransformer/sentence-transformers-sentence-t5-xl/2_Dense/pytorch_model.bin
+benign/pysentimiento/BaseAnalyzer/pysentimiento-robertuito-base-cased/pytorch_model.bin
