@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -78,3 +79,19 @@ def test_no_figure_script_touches_held_out_data_or_model_files():
         text = script.read_text(encoding="utf-8")
         assert "data/heldout" not in text and "/data/heldout" not in text, script.name
         assert "pickle.load" not in text and "torch.load" not in text, script.name
+
+
+def test_every_mermaid_source_is_rendered_and_prints_at_300_dpi():
+    sys.path.insert(0, str(ROOT / "tools" / "figures"))
+    try:
+        import render_mermaid as rm
+    finally:
+        sys.path.pop(0)
+    assert set(rm.SOURCES) == {p.stem for p in (ROOT / "docs" / "mermaid").glob("*.mmd")}
+    for name in rm.SOURCES.values():
+        width, height = png_size(FIGURES / f"{name}.png")
+        assert width <= rm.MAX_W and height <= rm.MAX_H
+        assert b"pHYs" in (FIGURES / f"{name}.png").read_bytes()[:64]
+        assert "<foreignObject" not in (FIGURES / f"{name}.svg").read_text(encoding="utf-8")
+    fake = b"\x89PNG\r\n\x1a\n" + bytes(25) + b"rest"
+    assert rm.with_dpi(fake)[37:41] == b"pHYs" and rm.with_dpi(fake).endswith(b"rest")

@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph USER["Kullanıcı (root değil)"]
+        MG["ModGate süreci<br/>sandbox/gvisor.py: sudo -n ‹sarmalayıcı›"]
+    end
+
+    subgraph ROOT["root sahipli, tek geçit"]
+        SUDO["sudoers kuralı (visudo ile doğrulanır): yalnızca bu tek program, parolasız"]
+        WRAP["modgate-sandbox-run (root:root 0755)<br/>çağıranı, dosya yolunu ve SHA-256'yı doğrular · OCI spesifikasyonunu kendisi üretir (çağırandan almaz)<br/>yalnızca sabit çıktı adlarını geri kopyalar"]
+        SUDO --> WRAP
+    end
+
+    subgraph GV["gVisor (runsc)"]
+        RUNSC["runsc run --network=none --strace · strace sistem çağrıları listesi sabit"]
+        GUEST["Konuk program: uid/gid 65534 · yetki (capability) yok, noNewPrivileges<br/>salt okunur kök dosya sistemi · /tmp: tmpfs 256 MiB, noexec<br/>/input salt okunur · /output yalnız report.json, model.safetensors, strace.log"]
+        RUNSC --> GUEST
+    end
+
+    subgraph LIM["Sınırlar"]
+        NET["Ağ kapalı<br/>ağ ad alanı boş, --network=none"]
+        CG["cgroup /modgate/‹kap›<br/>bellek 2048 MiB (en çok 5120), takas = bellek<br/>süreç sayısı 256"]
+        RL["rlimit: açık dosya 1024, core 0<br/>zaman aşımı ≤ 300 s, girdi ≤ 4 GiB"]
+        TR["strace kaydı<br/>execve, connect, openat, unlink, ptrace, ...<br/>konuk süreçten bağımsız, host'a kopyalanır"]
+    end
+
+    MG -- "sudo -n" --> SUDO
+    WRAP -- "OCI paketi (yalnız kendi ürettiği)" --> RUNSC
+    GUEST -.- NET & CG
+    NET ~~~ RL
+    CG ~~~ TR
+    WRAP -. "result.json, report.json,<br/>safetensors, strace.log" .-> MG
+
+    classDef mg fill:#9CCBE0,stroke:#0B6E99,stroke-width:2px,color:#000;
+    classDef box fill:#fff,stroke:#4D4D4D,color:#000;
+    class MG mg;
+    class SUDO,WRAP,RUNSC,GUEST,NET,CG,RL,TR box;

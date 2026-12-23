@@ -1,0 +1,56 @@
+flowchart TB
+    IN(["Model dosyası / dizini<br/>güvenilmeyen kaynak"])
+
+    subgraph INTAKE["intake · QUARANTINED"]
+        Q["Karantinaya kopyala (salt okunur), SHA-256<br/>kayıt defteri (SQLite), bilinen kötü hash denetimi"]
+        FMT["Biçim tespiti<br/>yalnızca bayt okur, dosya yüklenmez"]
+        Q --> FMT
+    end
+
+    subgraph SCAN["scan · SCANNING"]
+        OP["opcode<br/>kendi analizcimiz"]
+        PS["picklescan"]
+        MS["modelscan"]
+        FK["fickling"]
+        MA["modelaudit"]
+    end
+
+    DEC["Karar katmanı (decide)<br/>ACCEPT · CONVERT_ONLY · NEEDS_DYNAMIC · REJECT"]
+
+    subgraph SB["gVisor sandbox"]
+        SBX["convert modu: weights_only yükleme,<br/>safetensors yazma, davranış gözlemi"]
+    end
+
+    REJ["REJECTED<br/>reddet, hash engellenir"]
+    CONV["Dönüşüm doğrulaması (convert) · durum: CONVERTING<br/>çıktının hash'i ve eşdeğerliği yeniden denetlenir, model yüklenmez"]
+    SIGN["İmzalama (sign) · durum: SIGNING<br/>OpenSSF model_signing, attestation, release dizini"]
+    REL["Yayın (zot + ORAS) ve Kubernetes<br/>admission webhook · planlanan"]
+    AUDIT["Denetim günlüğü: hash zincirli JSONL<br/>her durum geçişi ve karar kaydedilir"]
+
+    IN --> Q
+    FMT --> OP & PS & MS & FK & MA
+    OP -- sinyal --> DEC
+    PS & MS & FK & MA --> DEC
+    DEC -- NEEDS_DYNAMIC --> SBX
+    SBX -- bulgular --> DEC
+    DEC -- REJECT --> REJ
+    DEC -- CONVERT_ONLY --> CONV
+    SBX -. safetensors çıktısı .-> CONV
+    DEC -- "ACCEPT (safetensors, metin)" --> SIGN
+    CONV --> SIGN
+    CONV -. doğrulanamadı .-> REJ
+    SIGN -.-> REL
+
+    Q -.- AUDIT
+    DEC -.- AUDIT
+    CONV -.- AUDIT
+    SIGN -.- AUDIT
+
+    classDef mg fill:#9CCBE0,stroke:#0B6E99,stroke-width:2px,color:#000;
+    classDef ext fill:#DCDCDC,stroke:#8A8A8A,color:#000;
+    classDef rej fill:#fff,stroke:#4D4D4D,stroke-width:2px,color:#000;
+    classDef plan fill:#fff,stroke:#8A8A8A,stroke-dasharray:6 4,color:#000;
+    class Q,FMT,OP,DEC,SBX,CONV,SIGN,AUDIT mg;
+    class IN,PS,MS,FK,MA ext;
+    class REJ rej;
+    class REL plan;

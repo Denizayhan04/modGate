@@ -1,0 +1,23 @@
+flowchart LR
+    H1["Kapı profili (gate)"] ~~~ H2["sinyal"] ~~~ H3["Dedektör profili (detector)"]
+
+    G0["REJECT<br/>hash engellenir"] --- S0["opcode: dangerous_import<br/>(CRITICAL)"] --> D0["ALARM"]
+    G1["REJECT<br/>hash engellenir"] --- S1["sandbox: davranış<br/>(CRITICAL)"] --> D1["ALARM"]
+    G2["SUSPICIOUS: dinamik analize gider<br/>temizse CONVERT_ONLY"] --- S2["dış araç: CRITICAL<br/>(picklescan, modelscan,<br/>fickling, modelaudit)"] --> D2["alarm yok<br/>sütun: external_critical"]
+    G3["REJECT<br/>(hata → kapalı)"] --- S3["ERROR<br/>(herhangi bir kaynak)"] --> D3["alarm yok<br/>sütun: error (resource_limit dahil)"]
+    G4["REJECT"] --- S4["kapsam eksiği<br/>(opcode taramadı, analizci<br/>çalışmadı, gözlem bitmedi)"] --> D4["alarm yok<br/>sütun: coverage_missing"]
+    G5["REJECT<br/>(dinamik bulgu)"] --- S5["load_failed<br/>(sandbox yükleyemedi)"] --> D5["alarm yok<br/>sütun: load_failed"]
+    G6["REJECT<br/>(opcode CRITICAL)"] --- S6["kod nesnesi<br/>(cloudpickle / dill kurucusu)"] --> D6["alarm yok<br/>sütun: code_object"]
+
+    classDef sig fill:#DCDCDC,stroke:#8A8A8A,color:#000;
+    classDef rej fill:#fff,stroke:#4D4D4D,stroke-width:2px,color:#000;
+    classDef sus fill:#fff,stroke:#8A8A8A,stroke-dasharray:6 4,color:#000;
+    classDef alarm fill:#9CCBE0,stroke:#0B6E99,stroke-width:2px,color:#000;
+    classDef none fill:#fff,stroke:#8A8A8A,color:#000;
+    classDef head fill:none,stroke:none,font-weight:bold;
+    class S0,S1,S2,S3,S4,S5,S6 sig;
+    class G0,G1,G3,G4,G5,G6 rej;
+    class G2 sus;
+    class D0,D1 alarm;
+    class D2,D3,D4,D5,D6 none;
+    class H1,H2,H3 head;
