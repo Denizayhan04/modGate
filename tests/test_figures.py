@@ -95,3 +95,8 @@ def test_every_mermaid_source_is_rendered_and_prints_at_300_dpi():
         assert "<foreignObject" not in (FIGURES / f"{name}.svg").read_text(encoding="utf-8")
     fake = b"\x89PNG\r\n\x1a\n" + bytes(25) + b"rest"
     assert rm.with_dpi(fake)[37:41] == b"pHYs" and rm.with_dpi(fake).endswith(b"rest")
+
+
+def test_quarantine_picture_is_on_white_and_shows_no_personal_path():
+    svg = (FIGURES / "fig_4_2_karantina.svg").read_text(encoding="utf-8")
+    assert 'fill="#ffffff"' in svg and "/home/" not in svg

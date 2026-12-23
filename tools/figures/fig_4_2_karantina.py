@@ -18,13 +18,17 @@ from pathlib import Path
 
 import cairosvg
 from common import OUT, ROOT, WIDTH_IN
+from render_mermaid import with_dpi
 from rich.console import Console
-from rich.terminal_theme import MONOKAI
+from rich.terminal_theme import TerminalTheme
 from rich.text import Text
 
 SAMPLE = "data/dev/safepickle/pickle-curated/files/benign/0294_model.pkl"      # benign, label never disputed
 STORE = "./demo-store"                                                          # relative to the repo root
 COLUMNS = 96
+LIGHT = TerminalTheme((255, 255, 255), (34, 34, 34),                            # white background, near-black text
+                      [(34, 34, 34), (165, 29, 45), (20, 110, 45), (140, 90, 0), (11, 110, 153), (120, 50, 140),
+                       (0, 110, 110), (90, 90, 90)])
 
 
 def run(args: list[str]) -> tuple[str, int]:
@@ -88,12 +92,16 @@ def render(steps: list[tuple[str, str]]) -> list[Path]:
         console.print(prompt, soft_wrap=True)
         console.print(Text(body), soft_wrap=True)                                   # as captured, nothing reflowed
         console.print()
-    svg = console.export_svg(theme=MONOKAI, title="", font_aspect_ratio=0.6)
+    svg = console.export_svg(theme=LIGHT, title="", font_aspect_ratio=0.6)
     svg = svg.replace("Fira Code", "DejaVu Sans Mono")      # no web font offline: use the monospace face installed here
+    frame = 'stroke="rgba(255,255,255,0.35)"'                      # rich's window border, invisible on white
+    assert frame in svg
+    svg = svg.replace(frame, 'stroke="#B9B9B9"')
     OUT.mkdir(parents=True, exist_ok=True)
     svg_path, png_path = OUT / "fig_4_2_karantina.svg", OUT / "fig_4_2_karantina.png"
     svg_path.write_text(svg, encoding="utf-8")
     cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(png_path), output_width=round(WIDTH_IN * 300))
+    png_path.write_bytes(with_dpi(png_path.read_bytes()))
     return [png_path, svg_path]
 
 
